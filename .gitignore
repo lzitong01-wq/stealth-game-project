@@ -30,6 +30,7 @@
 # Local test output
 stealth-check-result.txt
 patrol-bounds-result.txt
+office-check-result.txt
 
 # OS
 .DS_Store

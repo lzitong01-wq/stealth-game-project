@@ -23,7 +23,7 @@ namespace StealthPrototype
         float drawnViewAngle = -1f;
         float drawnImmediate = -1f;
 
-        static readonly Color ViewColor = new Color(1f, 0.82f, 0.12f, 0.32f);
+        static readonly Color ViewColor = new Color(1f, 0.82f, 0.12f, 0.48f);
         static readonly Color ImmediateColor = new Color(0.15f, 0.9f, 1f, 0.42f);
         static readonly Color ViewEdgeColor = new Color(1f, 0.86f, 0.2f, 0.95f);
         static readonly Color ImmediateEdgeColor = new Color(0.35f, 0.95f, 1f, 1f);
@@ -32,8 +32,8 @@ namespace StealthPrototype
         {
             enemy = GetComponent<EnemyStealthController>();
             CreateArrow();
-            CreateSector("ViewSector", 0.025f, ViewColor, ViewEdgeColor, out viewFilter, out viewMesh, out viewEdge);
-            CreateSector("ImmediateSector", 0.04f, ImmediateColor, ImmediateEdgeColor, out immediateFilter, out immediateMesh, out immediateEdge);
+            CreateSector("ViewSector", 0.05f, ViewColor, ViewEdgeColor, out viewFilter, out viewMesh, out viewEdge);
+            CreateSector("ImmediateSector", 0.07f, ImmediateColor, ImmediateEdgeColor, out immediateFilter, out immediateMesh, out immediateEdge);
             sightLine = CreateLine("SightLine", 0.045f);
         }
 
@@ -83,9 +83,10 @@ namespace StealthPrototype
 
             sightLine.SetPosition(0, enemy.EyePosition);
             sightLine.SetPosition(1, end);
-            Color color = enemy.LastVision.rayHitObstacle
-                ? new Color(1f, 0.2f, 0.18f, 1f)
-                : new Color(0.25f, 1f, 0.4f, 1f);
+            bool seen = enemy.LastVision.reason == VisionBlockReason.Visible;
+            Color color = seen
+                ? new Color(0.25f, 1f, 0.4f, 1f)
+                : new Color(1f, 0.2f, 0.18f, 1f);
             sightLine.startColor = color;
             sightLine.endColor = color;
         }
@@ -126,7 +127,7 @@ namespace StealthPrototype
             filter = go.AddComponent<MeshFilter>();
             filter.sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = MakeMaterial(Color.white);
+            renderer.sharedMaterial = MakeMaterial(fill);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             edgeLine = CreateLine(name + "Edge", 0.035f);
@@ -143,14 +144,14 @@ namespace StealthPrototype
             var triangles = new int[steps * 3];
             var outline = new Vector3[steps + 3];
             vertices[0] = Vector3.zero;
-            colors[0] = fill;
+            colors[0] = Color.white;
             outline[0] = Vector3.zero;
             for (int i = 0; i <= steps; i++)
             {
                 float yaw = Mathf.Lerp(-fullAngle * 0.5f, fullAngle * 0.5f, i / (float)steps);
                 Vector3 point = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * radius;
                 vertices[i + 1] = point;
-                colors[i + 1] = fill;
+                colors[i + 1] = Color.white;
                 outline[i + 1] = point;
             }
 
@@ -162,10 +163,22 @@ namespace StealthPrototype
                 triangles[i * 3 + 2] = i + 2;
             }
 
+            var bothSides = new int[triangles.Length * 2];
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                bothSides[i] = triangles[i];
+                bothSides[i + 1] = triangles[i + 1];
+                bothSides[i + 2] = triangles[i + 2];
+                bothSides[triangles.Length + i] = triangles[i];
+                bothSides[triangles.Length + i + 1] = triangles[i + 2];
+                bothSides[triangles.Length + i + 2] = triangles[i + 1];
+            }
+
             mesh.Clear();
             mesh.vertices = vertices;
             mesh.colors = colors;
-            mesh.triangles = triangles;
+            mesh.triangles = bothSides;
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
             edge.positionCount = outline.Length;

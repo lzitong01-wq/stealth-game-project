@@ -19,6 +19,8 @@ namespace StealthPrototype
         public Object source;
         public Vector3 sourcePosition;
         public float time;
+        public float amount;
+        public string instanceId;
     }
 
     public struct StealthConfirmInfo

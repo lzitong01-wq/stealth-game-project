@@ -34,6 +34,7 @@ namespace StealthPrototype
 
         PrototypePlayerController player;
         EnemyStealthController enemy;
+        EnemyAgent sensedEnemy;
         CharacterController body;
         NavMeshAgent agent;
         Renderer[] visualRenderers;
@@ -79,6 +80,7 @@ namespace StealthPrototype
 
             player = GetComponentInParent<PrototypePlayerController>();
             enemy = GetComponentInParent<EnemyStealthController>();
+            sensedEnemy = GetComponentInParent<EnemyAgent>();
             body = GetComponentInParent<CharacterController>();
             agent = GetComponentInParent<NavMeshAgent>();
             visualRenderers = GetComponentsInChildren<Renderer>(true);
@@ -165,7 +167,13 @@ namespace StealthPrototype
 
             if (dead)
             {
-                PoseFall();
+                PoseFall(true);
+                return;
+            }
+
+            if (player != null && player.IsVaulting)
+            {
+                PoseVault(player.VaultPose01);
                 return;
             }
 
@@ -206,15 +214,34 @@ namespace StealthPrototype
             SetEuler(head, hit ? new Vector3(18f, 0f, 0f) : new Vector3(Mathf.Lerp(0f, 8f, crouchBlend), 0f, 0f));
         }
 
-        void PoseFall()
+        void PoseVault(float pose)
+        {
+            crouchBlend = Mathf.MoveTowards(crouchBlend, 1f, Time.deltaTime * 3f);
+            float hip = Mathf.Lerp(0f, CrouchHipBend, crouchBlend);
+            float knee = Mathf.Lerp(0f, CrouchKneeBend, crouchBlend);
+            float hipY = Mathf.Lerp(StandHipHeight, CrouchHipHeight + 0.18f * pose, crouchBlend);
+            if (poseRoot != null)
+                poseRoot.localPosition = new Vector3(0f, hipY, 0.12f * pose);
+            SetEuler(poseRoot, new Vector3(-18f * pose, 0f, 0f));
+            PoseLeg(hipL, kneeL, ankleL, hip - 20f * pose, knee);
+            PoseLeg(hipR, kneeR, ankleR, hip + 10f * pose, knee * 0.8f);
+            SetEuler(shoulderL, new Vector3(-70f * pose, 0f, 20f));
+            SetEuler(shoulderR, new Vector3(-70f * pose, 0f, -20f));
+            SetEuler(elbowL, new Vector3(-40f * pose, 0f, 0f));
+            SetEuler(elbowR, new Vector3(-40f * pose, 0f, 0f));
+            SetEuler(torso, new Vector3(30f * pose, 0f, 0f));
+            SetEuler(head, new Vector3(-12f * pose, 0f, 0f));
+        }
+
+        void PoseFall(bool stayVisible)
         {
             float duration = 1.15f;
             float t = Mathf.Clamp01((Time.time - fallStart) / duration);
             float eased = 1f - (1f - t) * (1f - t);
             if (poseRoot != null)
-                poseRoot.localPosition = new Vector3(0f, Mathf.Lerp(StandHipHeight, 0.2f, eased), Mathf.Lerp(0f, 0.35f, eased));
+                poseRoot.localPosition = new Vector3(0f, Mathf.Lerp(StandHipHeight, stayVisible ? 0.16f : 0.2f, eased), Mathf.Lerp(0f, stayVisible ? -0.15f : 0.35f, eased));
 
-            SetEuler(poseRoot, new Vector3(Mathf.Lerp(0f, 82f, eased), 0f, Mathf.Lerp(0f, 48f, eased)));
+            SetEuler(poseRoot, new Vector3(Mathf.Lerp(0f, stayVisible ? -88f : 82f, eased), 0f, Mathf.Lerp(0f, stayVisible ? 0f : 48f, eased)));
             PoseLeg(hipL, kneeL, ankleL, Mathf.Lerp(0f, -18f, eased), Mathf.Lerp(0f, 24f, eased));
             PoseLeg(hipR, kneeR, ankleR, Mathf.Lerp(0f, 10f, eased), Mathf.Lerp(0f, 16f, eased));
             SetEuler(shoulderL, new Vector3(Mathf.Lerp(0f, -30f, eased), 0f, Mathf.Lerp(0f, 40f, eased)));
@@ -224,21 +251,39 @@ namespace StealthPrototype
             SetEuler(torso, new Vector3(Mathf.Lerp(0f, 12f, eased), 0f, 0f));
             SetEuler(head, new Vector3(Mathf.Lerp(0f, 24f, eased), 0f, 0f));
 
-            if (t >= 1f)
+            if (t >= 1f && !stayVisible)
                 SetModelVisible(false);
         }
 
         void PoseEnemy()
         {
-            bool winding = enemy != null && enemy.IsAttackWindup;
-            bool attacking = enemy != null && enemy.State == EnemyAwareness.Attack;
+            if (sensedEnemy != null && sensedEnemy.IsDead)
+            {
+                if (!wasDead)
+                    fallStart = Time.time;
+                wasDead = true;
+                PoseFall(false);
+                return;
+            }
+
+            if (wasDead)
+            {
+                wasDead = false;
+                SetModelVisible(true);
+            }
+
+            bool winding = (enemy != null && enemy.IsAttackWindup) || (sensedEnemy != null && sensedEnemy.IsAttackWindup);
+            bool attacking = (enemy != null && enemy.State == EnemyAwareness.Attack)
+                || (sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Attack);
             if (wasWindingUp && !winding && attacking)
                 swingUntil = Time.time + 0.32f;
             wasWindingUp = winding;
 
             bool swinging = Time.time < swingUntil;
-            bool chasing = enemy != null && enemy.State == EnemyAwareness.Chase;
-            bool suspicious = enemy != null && enemy.State == EnemyAwareness.Suspicious;
+            bool chasing = (enemy != null && enemy.State == EnemyAwareness.Chase)
+                || (sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Chase);
+            bool suspicious = (enemy != null && enemy.State == EnemyAwareness.Suspicious)
+                || (sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Alert);
             if (suspicious && !wasSuspicious)
                 suspicionStart = Time.time;
             wasSuspicious = suspicious;
@@ -260,7 +305,8 @@ namespace StealthPrototype
             PoseLeg(hipL, kneeL, ankleL, stride * leg, Mathf.Max(0f, -stride) * (chasing ? 36f : 24f));
             PoseLeg(hipR, kneeR, ankleR, -stride * leg, Mathf.Max(0f, stride) * (chasing ? 36f : 24f));
 
-            float raise = winding && enemy != null ? Mathf.Lerp(0f, -105f, enemy.AttackWindup01) : 0f;
+            float windup01 = enemy != null ? enemy.AttackWindup01 : (sensedEnemy != null ? sensedEnemy.AttackWindup01 : 0f);
+            float raise = winding ? Mathf.Lerp(0f, -105f, windup01) : 0f;
             if (swinging)
             {
                 float swingT = 1f - (swingUntil - Time.time) / 0.32f;

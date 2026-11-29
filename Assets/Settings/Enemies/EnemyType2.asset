@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2de0ea668e6d2df41bdcc50ab3e79b0d, type: 3}
+  m_Name: EnemyType2
+  m_EditorClassIdentifier: 
+  typeId: 2
+  displayName: "\u5DE1\u903B\u5458"
+  sense: 1
+  hearRadius: 3.2
+  viewDistance: 8
+  viewAngle: 90
+  immediateDistance: 2
+  confirmDelay: 3
+  lostToSearch: 6
+  loseClueDuration: 10
+  searchHold: 2
+  patrolSpeed: 2.1
+  chaseSpeed: 3.6
+  intelRadius: 8
+  canSendIntel: 1
+  canReceiveIntel: 1
+  joinChaseDistance: 4.5
+  investigateBait: 1
+  baitNoticeRadius: 8
+  attackRange: 1.8
+  attackWindup: 0.6
+  attackRecovery: 1.25
+  attackDamage: 1
+  maxHealth: 3
+  immuneToFlash: 0
+  flashStunDuration: 2.5
+  qteDebuffDuration: 2.5
+  backstabRange: 1.55
+  backstabRearAngle: 120
+  backstabDamage: 100
+  bodyColor: {r: 0.78, g: 0.16, b: 0.14, a: 1}

@@ -4,14 +4,22 @@ using UnityEngine.Events;
 namespace StealthPrototype
 {
     /// <summary>
-    /// 临时玩家。只负责在测试场景里移动、蹲伏和接收受击。
-    /// 敌人只通过 IStealthTarget 读取位置和检测点，不依赖本类。
+    /// 临时玩家。移动、蹲伏、翻越矮掩体，并接收受击。
+    /// 敌人只通过 IStealthTarget 读取位置和检测点。
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterController))]
     [AddComponentMenu("Stealth/Prototype Player")]
     public class PrototypePlayerController : MonoBehaviour, IStealthTarget
     {
+        enum VaultMotion
+        {
+            None,
+            Windup,
+            Cross,
+            Recover
+        }
+
         [Header("移动")]
         public float standSpeed = 5f;
         public float crouchSpeed = 2.5f;
@@ -30,9 +38,18 @@ namespace StealthPrototype
         [Header("站起时头顶检测")]
         public LayerMask obstacleMask;
 
+        [Header("翻越")]
+        public float vaultStickDistance = 1.2f;
+        public float vaultFaceAngle = 55f;
+        public float vaultWindup = 0.28f;
+        public float vaultCross = 0.78f;
+        public float vaultRecover = 0.32f;
+
         [Header("受击")]
-        [Tooltip("累计受击达到这个次数后死亡。0 表示只播放受击，不进入死亡。")]
+        [Tooltip("累计受击达到这个次数后死亡。0 表示只播放受击，不进入死亡。maxHealth 大于 0 时改用血量。")]
         public int hitsToDie;
+        [Tooltip("大于 0 时启用血量。行政处测试关为 3。")]
+        public float maxHealth;
         public UnityEvent onHit;
 
         public Transform body;
@@ -40,7 +57,13 @@ namespace StealthPrototype
 
         public bool IsCrouching => crouching;
         public bool IsDead => dead;
+        public bool IsVaulting => vaultMotion != VaultMotion.None;
         public bool HeadBlocked => Time.time < headBlockedUntil;
+        public bool UsesHealth => maxHealth > 0.01f;
+        public float Health { get; private set; }
+        public string VaultPrompt { get; private set; }
+        public string VaultDebug { get; private set; }
+        public float VaultPose01 { get; private set; }
         public Vector3 WorldPosition => transform.position;
         public Vector3 VisionPoint => transform.position + Vector3.up * (crouching ? crouchVisionHeight : standVisionHeight);
         public bool IsTargetable => !dead && isActiveAndEnabled && gameObject.activeInHierarchy;
@@ -54,12 +77,21 @@ namespace StealthPrototype
         bool spawnSaved;
         bool dead;
         int hitsTaken;
+        VaultMotion vaultMotion;
+        float vaultTimer;
+        Vector3 vaultStart;
+        Vector3 vaultEnd;
+        float vaultPeak;
+        Vector3 vaultTravel;
+        bool vaultSoundSent;
+        VaultCover activeCover;
 
         void Awake()
         {
             controller = GetComponent<CharacterController>();
             if (obstacleMask.value == 0)
                 obstacleMask = LayerMask.GetMask(StealthLayers.Obstacle);
+            Health = maxHealth;
         }
 
         void OnEnable()
@@ -77,15 +109,31 @@ namespace StealthPrototype
             if (viewCamera == null)
                 viewCamera = Camera.main;
             CaptureSpawn();
+            Health = maxHealth;
             ApplyStance();
-            StealthNameplate.Ensure(transform, "玩家", new Vector3(0f, 2.15f, 0f), new Color(0.45f, 0.75f, 1f));
         }
 
         void Update()
         {
-            if (dead || controller == null || !controller.enabled)
+            if (controller == null || !controller.enabled && !IsVaulting)
+            {
+                if (dead)
+                    return;
+            }
+
+            if (dead)
                 return;
 
+            if (IsVaulting)
+            {
+                TickVault();
+                VaultPrompt = "";
+                if (visionMarker != null)
+                    visionMarker.position = VisionPoint;
+                return;
+            }
+
+            RefreshVaultPrompt();
             ReadCrouch();
             Vector3 planar = ReadPlanarMove();
 
@@ -124,10 +172,20 @@ namespace StealthPrototype
             }
             else
             {
-                crouching = true;
+                BeginCrouch();
+                return;
             }
 
             ApplyStance();
+        }
+
+        public void BeginCrouch()
+        {
+            if (dead || IsVaulting || crouching)
+                return;
+            crouching = true;
+            ApplyStance();
+            StealthNoise.Emit(transform.position, StealthNoiseKind.CrouchStart, true, this);
         }
 
         Vector3 ReadPlanarMove()
@@ -204,10 +262,304 @@ namespace StealthPrototype
             return !Physics.CheckCapsule(bottom, top, radius, obstacleMask, QueryTriggerInteraction.Ignore);
         }
 
+        void RefreshVaultPrompt()
+        {
+            VaultPrompt = "";
+            if (!crouching)
+                return;
+            if (!TryPlanVault(out _, out _))
+                return;
+            VaultPrompt = "E 翻越";
+        }
+
+        public bool TryBeginVault()
+        {
+            if (dead || IsVaulting)
+                return false;
+            if (!TryPlanVault(out VaultCover cover, out Vector3 landing))
+                return false;
+
+            Collider hull = cover.GetComponent<Collider>();
+            Vector3 center = hull != null ? hull.bounds.center : cover.transform.position;
+            Vector3 travel = landing - transform.position;
+            travel.y = 0f;
+            if (travel.sqrMagnitude < 0.0001f)
+                return false;
+
+            activeCover = cover;
+            vaultStart = transform.position;
+            vaultEnd = landing;
+            vaultTravel = travel.normalized;
+            float top = hull != null ? hull.bounds.max.y : cover.transform.position.y + 0.5f;
+            vaultPeak = Mathf.Max(vaultStart.y + 0.35f, top - crouchHeight * 0.2f);
+            vaultMotion = VaultMotion.Windup;
+            vaultTimer = 0f;
+            vaultSoundSent = false;
+            VaultPose01 = 0f;
+            VaultPrompt = "";
+            if (controller != null)
+                controller.enabled = false;
+            return true;
+        }
+
+        bool TryPlanVault(out VaultCover cover, out Vector3 landing)
+        {
+            cover = null;
+            landing = transform.position;
+            if (!crouching)
+            {
+                VaultDebug = "未下蹲";
+                return false;
+            }
+
+            VaultCover[] covers = FindObjectsOfType<VaultCover>();
+            float best = vaultStickDistance;
+            Vector3 bestDir = transform.forward;
+            Collider bestHull = null;
+            string skip = "数量 " + covers.Length;
+            for (int i = 0; i < covers.Length; i++)
+            {
+                Collider hull = covers[i].GetComponent<Collider>();
+                if (hull == null)
+                {
+                    skip = covers[i].name + " 没有碰撞体";
+                    continue;
+                }
+
+                Bounds bounds = hull.bounds;
+                Vector3 point = bounds.ClosestPoint(transform.position);
+                Vector3 to = point - transform.position;
+                to.y = 0f;
+                float distance = to.magnitude;
+                Vector3 face = distance > 0.05f ? to / distance : transform.forward;
+                face.y = 0f;
+                Vector3 forward = transform.forward;
+                forward.y = 0f;
+                if (forward.sqrMagnitude < 0.0001f)
+                    forward = Vector3.forward;
+                forward.Normalize();
+                if (face.sqrMagnitude < 0.0001f)
+                    face = forward;
+                else
+                    face.Normalize();
+                float angle = Vector3.Angle(forward, face);
+                skip = covers[i].name + " 距离 " + distance.ToString("0.00")
+                    + " 角度 " + angle.ToString("0")
+                    + " 朝向 " + forward.ToString("0.00")
+                    + " 范围 " + bounds.center.ToString("0.0");
+                if (distance > best)
+                    continue;
+                if (angle > vaultFaceAngle)
+                    continue;
+                best = distance;
+                cover = covers[i];
+                bestDir = face;
+                bestHull = hull;
+            }
+
+            if (cover == null || bestHull == null)
+            {
+                VaultDebug = "没有可翻越柜台，" + skip;
+                return false;
+            }
+
+            landing = LandingPast(bestHull, bestDir);
+            if (!TrySnapGround(ref landing))
+            {
+                VaultDebug = "落点没有地面 " + landing.ToString("0.00");
+                return false;
+            }
+
+            if (CrouchBlocked(landing, bestHull))
+            {
+                VaultDebug = "落点蹲不下去 " + landing.ToString("0.00");
+                return false;
+            }
+
+            if (PathBlocked(transform.position, landing, vaultPeakFor(bestHull), bestHull))
+            {
+                VaultDebug = "跨越路径被挡住 " + landing.ToString("0.00");
+                return false;
+            }
+
+            VaultDebug = "可以翻越";
+            return true;
+        }
+
+        Vector3 LandingPast(Collider hull, Vector3 direction)
+        {
+            Bounds bounds = hull.bounds;
+            float span = Mathf.Abs(direction.x) * bounds.extents.x + Mathf.Abs(direction.z) * bounds.extents.z;
+            Vector3 exit = bounds.center + direction * (span + 0.02f);
+            exit.y = transform.position.y;
+            return exit + direction * (bodyRadius + 0.28f);
+        }
+
+        float vaultPeakFor(Collider hull)
+        {
+            return Mathf.Max(transform.position.y + 0.35f, hull.bounds.max.y - crouchHeight * 0.2f);
+        }
+
+        bool TrySnapGround(ref Vector3 feet)
+        {
+            Vector3 origin = feet + Vector3.up * 1.6f;
+            if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Ignore))
+                return false;
+            if (hit.collider != null && hit.collider.GetComponentInParent<VaultCover>() != null)
+                return false;
+            feet.y = hit.point.y;
+            return feet.y < transform.position.y + 0.4f && feet.y > transform.position.y - 1.2f;
+        }
+
+        bool CrouchBlocked(Vector3 feet, Collider ignore)
+        {
+            return CapsuleHits(feet, ignore);
+        }
+
+        bool PathBlocked(Vector3 from, Vector3 to, float peak, Collider ignore)
+        {
+            for (int i = 1; i <= 4; i++)
+            {
+                float u = i / 4f;
+                Vector3 point = Vector3.Lerp(from, to, u);
+                point.y = Mathf.Max(peak + 0.55f, Mathf.Lerp(from.y, to.y, u));
+                if (CapsuleHits(point, ignore))
+                    return true;
+            }
+
+            return false;
+        }
+
+        bool CapsuleHits(Vector3 feet, Collider ignore)
+        {
+            float radius = bodyRadius * 0.86f;
+            float height = crouchHeight;
+            Vector3 bottom = feet + Vector3.up * (radius + 0.08f);
+            Vector3 top = feet + Vector3.up * Mathf.Max(height - radius, radius + 0.05f);
+            Collider[] hits = Physics.OverlapCapsule(bottom, top, radius, obstacleMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i] == null || hits[i] == ignore)
+                    continue;
+                if (hits[i].transform == transform || hits[i].transform.IsChildOf(transform))
+                    continue;
+                if (ignore != null && (hits[i].transform == ignore.transform || hits[i].transform.IsChildOf(ignore.transform)))
+                    continue;
+                return true;
+            }
+
+            return false;
+        }
+
+        void TickVault()
+        {
+            vaultTimer += Time.deltaTime;
+            Vector3 face = vaultTravel;
+            face.y = 0f;
+            if (face.sqrMagnitude > 0.0001f)
+                transform.rotation = Quaternion.LookRotation(face.normalized, Vector3.up);
+
+            if (vaultMotion == VaultMotion.Windup)
+            {
+                VaultPose01 = Mathf.Clamp01(vaultTimer / Mathf.Max(0.05f, vaultWindup)) * 0.35f;
+                if (vaultTimer < vaultWindup)
+                    return;
+                if (!TryPlanVault(out VaultCover cover, out Vector3 landing) || cover != activeCover)
+                {
+                    AbortVault();
+                    return;
+                }
+
+                vaultEnd = landing;
+                vaultMotion = VaultMotion.Cross;
+                vaultTimer = 0f;
+                if (!vaultSoundSent)
+                {
+                    vaultSoundSent = true;
+                    Vector3 noise = activeCover != null ? activeCover.transform.position : vaultEnd;
+                    StealthNoise.Emit(noise, StealthNoiseKind.Vault, true, this);
+                }
+
+                return;
+            }
+
+            if (vaultMotion == VaultMotion.Cross)
+            {
+                float u = Mathf.Clamp01(vaultTimer / Mathf.Max(0.05f, vaultCross));
+                float shaped = u * u * (3f - 2f * u);
+                Vector3 point = Vector3.Lerp(vaultStart, vaultEnd, shaped);
+                point.y = Mathf.Lerp(vaultStart.y, vaultEnd.y, shaped) + Mathf.Sin(shaped * Mathf.PI) * Mathf.Max(0.15f, vaultPeak - vaultStart.y);
+                transform.position = point;
+                VaultPose01 = Mathf.Sin(shaped * Mathf.PI);
+                if (u < 1f)
+                    return;
+                transform.position = vaultEnd;
+                crouching = true;
+                vaultMotion = VaultMotion.Recover;
+                vaultTimer = 0f;
+                VaultPose01 = 0.2f;
+                return;
+            }
+
+            VaultPose01 = Mathf.Lerp(0.2f, 0f, Mathf.Clamp01(vaultTimer / Mathf.Max(0.05f, vaultRecover)));
+            if (vaultTimer < vaultRecover)
+                return;
+            FinishVault();
+        }
+
+        void FinishVault()
+        {
+            vaultMotion = VaultMotion.None;
+            VaultPose01 = 0f;
+            crouching = true;
+            transform.position = vaultEnd;
+            ApplyStance();
+            if (controller != null)
+                controller.enabled = true;
+            activeCover = null;
+        }
+
+        void AbortVault()
+        {
+            vaultMotion = VaultMotion.None;
+            VaultPose01 = 0f;
+            if (CapsuleHits(transform.position, null))
+            {
+                if (!CapsuleHits(vaultStart, null))
+                    transform.position = vaultStart;
+                else if (!CapsuleHits(vaultEnd, null))
+                    transform.position = vaultEnd;
+            }
+
+            crouching = true;
+            ApplyStance();
+            if (controller != null && !dead)
+                controller.enabled = true;
+            activeCover = null;
+        }
+
         public void ReceiveHit(StealthHitInfo hit)
         {
             if (dead)
                 return;
+
+            if (IsVaulting)
+                AbortVault();
+
+            if (UsesHealth)
+            {
+                float loss = hit.amount > 0f ? hit.amount : 1f;
+                Health = Mathf.Max(0f, Health - loss);
+                if (Health <= 0f)
+                {
+                    Die(hit);
+                    return;
+                }
+
+                onHit?.Invoke();
+                StealthSignals.RaisePlayerHit(hit);
+                return;
+            }
 
             hitsTaken++;
             if (hitsToDie > 0 && hitsTaken >= hitsToDie)
@@ -223,10 +575,20 @@ namespace StealthPrototype
         void Die(StealthHitInfo hit)
         {
             dead = true;
-            crouching = false;
+            Health = 0f;
             verticalVelocity = 0f;
+            vaultMotion = VaultMotion.None;
+            VaultPose01 = 0f;
+            VaultPrompt = "";
             if (controller != null)
                 controller.enabled = false;
+
+            var enemies = EnemyRegistry.Copy();
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                if (enemies[i] != null)
+                    enemies[i].NotifyTargetLost();
+            }
 
             StealthSignals.RaisePlayerHit(hit);
             if (hit.source is EnemyStealthController enemy)
@@ -247,11 +609,17 @@ namespace StealthPrototype
 
             dead = false;
             hitsTaken = 0;
+            Health = maxHealth;
             crouching = false;
             verticalVelocity = 0f;
             headBlockedUntil = 0f;
+            vaultMotion = VaultMotion.None;
+            VaultPose01 = 0f;
+            VaultPrompt = "";
+            activeCover = null;
             ApplyStance();
-            controller.enabled = false;
+            if (controller != null && controller.enabled)
+                controller.enabled = false;
             transform.position = spawnPosition;
             transform.rotation = spawnRotation;
             controller.enabled = true;
@@ -261,6 +629,8 @@ namespace StealthPrototype
 
         public void Teleport(Vector3 feetPosition, bool crouch)
         {
+            if (IsVaulting)
+                AbortVault();
             crouching = crouch;
             verticalVelocity = 0f;
             ApplyStance();
