@@ -1,25 +1,13 @@
 # 敌人系统 · Unity 版（2.5D 潜行白模）
 
-这份说明给第一次打开工程的组员和老师。看完可以打开敌人 Demo、操作临时玩家、逐项演示两类敌人，再把正式玩家接到这套敌人接口上。
-
-临时玩家只负责把位置、姿态、声音和受击交出来。正式角色动作由队友实现。本 Demo 不做道具系统。
-
 ## 一、项目定位和怎么打开
 
-这是小组 2.5D 潜行项目里的敌人系统 Demo。本模块负责敌人 AI、敌人库，以及玩家和敌人之间的声音、视野、命中通知。场景只保留 `Assets/Scenes/EnemyTest_Office.unity`。旧的 `SampleScene`、`StealthTest`、`StealthTest_LowPoly` 已从工程中删除。
+敌人系统 Demo。本模块负责敌人AI、敌人库，以及玩家和敌人之间的声音、视野、命中通知。场景： `Assets/Scenes/EnemyTest_Office.unity`。
 
-用 Unity Hub 打开本目录。版本以 `ProjectSettings/ProjectVersion.txt` 为准：**Unity 2022.3.17f1c1**。渲染使用内置管线、前向渲染（`ProjectSettings` 里 `m_RenderingPath` 为 Forward，包列表中没有 URP/HDRP）。输入使用旧版 Input Manager（`activeInputHandler: 0`），代码里是 `Input.GetKey`，没有启用新 Input System。色彩空间是 Gamma。
+**Unity 2022.3.17f1c1**。渲染使用内置管线、前向渲染（`ProjectSettings` 里 `m_RenderingPath` 为 Forward，包列表中没有 URP/HDRP）。输入使用旧版 Input Manager（`activeInputHandler: 0`），代码里是 `Input.GetKey`，没有启用新 Input System。色彩空间是 Gamma。
 
 打开步骤：
-
-1. Unity Hub 选择 **2022.3.17f1c1**，打开本工程文件夹。
-2. 在 Project 窗口打开 `Assets/Scenes/EnemyTest_Office.unity`。
-3. 点 Play。玩家出生在 `(-14, 0.02, -1)`。
-4. 玩的过程中按 **R** 会调用 `OfficeSession.ResetLevel`，恢复玩家血量、姿态和控制，并把敌人送回出生状态。
-
 场景生成菜单是 `Tools/Stealth Prototype/Build Office Scene`（`OfficeSceneBuilder`）。它会按敌人库重做整张行政处场景，手动改过的摆放会被覆盖。验收菜单是 `Tools/Stealth Prototype/Play Office Checks`（`OfficePlaymodeValidator`）。结果写在项目根目录 `office-check-result.txt`。
-
-若从 GitHub 克隆：默认 `main` 还不是这张关卡，敌人 Demo 在分支 `office-enemy-test`。删除旧 Demo 的改动如果还没提交，克隆下来的分支里仍可能看到旧场景文件。以你手头这份工程的 `Assets/Scenes` 为准。
 
 当前真正用来玩和测试的操作如下。调试面板上的「伤害某只敌人」和 F1 只用于查看状态，不是正式动作。
 
@@ -242,19 +230,4 @@ Assets/
 
 验收入口：Unity 菜单 `Tools/Stealth Prototype/Play Office Checks`。它会打开 `EnemyTest_Office`、进入 Play，并把全文再写入 `office-check-result.txt`。这是自动脚本操作，不是手工逐项演示的替代说明。
 
-## 八、已知限制和后续接入
 
-- 没有做成独立可执行程序，需要在 Unity 编辑器里 Play。
-- 临时玩家的左 Shift 只改变声音种类，不改变移动速度。正式疾跑的位移要由队友的动作系统提供。
-- 删除旧 Demo 场景和旧脚本之后，这一轮已重新编译并完成 Play 验收，结果在 `office-check-result.txt`，开头是 `RESULT PASS`。
-- 类型 1 不能暗杀：`canBeAssassinated` 为关，`TryBackstab` 会拒绝。类型 2 可以。符咒、闪光和 QTE 仍不是当前玩法，`OfficeProp` 里诱饵和符咒的 `CanUse` 返回 false。
-- 电水、门锁和撤离点挂在行政处场景里，用来确认 E 不会和翻越抢动作。它们不是敌人模块的完成标准。
-- 正式玩家的 Space 墙间翻滚还没接到 `StealthNoise`。接上之前，类型 1 听不见那个动作。
-
-能对上的修改记录：
-
-- Git `e2e49e0`：放入当时的潜行原型，方便用 Unity 打开。
-- Git `443a281`：加入行政处敌人测试，以及类型 1 在蹲稳后停止实时追踪、取消未命中攻击。
-- 当前工作区：三张旧 Demo 场景和只服务它们的脚本、旧测试导航、旧测试材质已删除。删除之后重新跑过 Play 验收，结果为通过。
-
-工程内没有找到可核实的 Unity MCP 配置，因此这里不写安装版本、端口或客户端。
