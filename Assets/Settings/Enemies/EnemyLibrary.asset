@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7c3e1b94f2d4a64b8e0c5d17f6a2b90, type: 3}
+  m_Name: EnemyLibrary
+  m_EditorClassIdentifier: Assembly-CSharp:StealthPrototype:EnemyLibrary
+  entries:
+  - typeId: 1
+    profile: {fileID: 11400000, guid: 25bfd84194544c7428187253de81005b, type: 2}
+    prefab: {fileID: 3002638356878724499, guid: 7d78d801d4c09d14bbb720e8aec0fa33, type: 3}
+  - typeId: 2
+    profile: {fileID: 11400000, guid: 3d1e105da8be9244d88a9e84bc011fc5, type: 2}
+    prefab: {fileID: 9058335125825238847, guid: b578787cf11e6c84c99de14d25bc64a5, type: 3}

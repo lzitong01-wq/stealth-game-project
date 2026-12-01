@@ -1,0 +1,58 @@
+using UnityEngine;
+
+namespace StealthPrototype
+{
+    /// <summary>
+    /// 正交斜俯视镜头。高度和后方偏移固定，位置跟着角色走。
+    /// 朝向不跟角色转身，避免 WASD 的屏幕方向被带着转。
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(Camera))]
+    public class StealthFollowCamera : MonoBehaviour
+    {
+        public Transform target;
+        public float distance = 8f;
+        public float pitch = 35f;
+        public float yaw = 45f;
+        public float lookHeight = 1.05f;
+        public float orthographicSize = 4.5f;
+        public float followSharpness = 10f;
+
+        Camera view;
+        bool placed;
+
+        void Awake()
+        {
+            view = GetComponent<Camera>();
+        }
+
+        void LateUpdate()
+        {
+            if (target == null)
+                return;
+
+            if (view != null && view.orthographic)
+                view.orthographicSize = orthographicSize;
+
+            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 focus = target.position + Vector3.up * lookHeight;
+            Vector3 desired = focus - rotation * Vector3.forward * distance;
+
+            if (!placed)
+            {
+                transform.SetPositionAndRotation(desired, rotation);
+                placed = true;
+                return;
+            }
+
+            float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
+            transform.position = Vector3.Lerp(transform.position, desired, blend);
+            transform.rotation = rotation;
+        }
+
+        public void Snap()
+        {
+            placed = false;
+        }
+    }
+}
