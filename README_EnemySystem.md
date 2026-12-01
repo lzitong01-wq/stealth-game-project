@@ -142,32 +142,38 @@
 
 ```
 Assets/
-  Scenes/EnemyTest_Office.unity
-  Settings/Enemies/          EnemyLibrary、EnemyType1、EnemyType2
-  Prefabs/Enemies/           EnemyType1、EnemyType2
-  Prefabs/LowPoly/           临时玩家和敌人的白模，给测试看动作
-  NavMesh/OfficeNavMesh.asset
+  Scenes/EnemyTest_Office.unity          敌人系统 Demo 场景
+  Settings/Enemies/                      EnemyLibrary、EnemyType1、EnemyType2
+  Prefabs/Enemies/                       EnemyType1、EnemyType2
+  Prefabs/LowPoly/                       临时玩家和敌人的白模，给测试看动作
+  NavMesh/OfficeNavMesh.asset            行政处可行走区域
   Scripts/Stealth/
-    EnemyAgent.cs            状态机、听觉、视野追击、攻击、情报、EnemyRegistry
-    EnemyProfile.cs          一类敌人的数值
-    EnemyLibrary.cs          typeId → 配置和预制体
-    StealthVision.cs         扇形和遮挡射线
-    StealthSignals.cs        声音、命中、确认、情报事件
-    IStealthTarget.cs        玩家要提供的位置、检测点和受击入口
-    PrototypePlayerController.cs
-    PrototypeSenseAdapter.cs 站立脚步和疾跑声
-    PlayerHealthBar.cs
-    LowPolyPoseDriver.cs
-    VaultCover.cs
-    OfficeSession.cs         E、R 和关卡重置
-    OfficeLevel.cs           演示用坐标
-    OfficeProp.cs / OfficeDoor.cs / ElectricWaterZone.cs
-    OfficeDebugHud.cs
-    PatrolWaypoint.cs / NavMeshDataHolder.cs / StealthFollowCamera.cs
-    StealthNameplate.cs / StealthLayers.cs
+    EnemyAgent.cs                        敌人状态机：巡逻、听觉、视野、追击、攻击、情报，并登记场上实例
+    EnemyProfile.cs                      一类敌人共用的数值
+    EnemyLibrary.cs                      按 typeId 取配置和预制体
+    StealthVision.cs                     视锥的距离、角度和遮挡射线
+    StealthSignals.cs                    声音、命中、确认和情报事件
+    IStealthTarget.cs                    玩家要提供的位置、检测点和受击入口
+    PrototypePlayerController.cs         临时玩家：移动、下蹲、翻越和受击
+    PrototypeSenseAdapter.cs             把站立脚步和疾跑译成声音事件
+    PlayerHealthBar.cs                   临时玩家头顶血条
+    LowPolyPoseDriver.cs                 驱动白模关节，表现走、蹲和攻击
+    VaultCover.cs                        标记可以翻越的矮掩体
+    OfficeSession.cs                     处理 E 交互、R 重开和关卡目标
+    OfficeLevel.cs                       行政处演示用的固定坐标
+    OfficeProp.cs                        公告、记录、钥匙、水闸等可交互物
+    OfficeDoor.cs                        上锁的门，拿到钥匙后打开
+    ElectricWaterZone.cs                 通电积水，碰到后结算伤害
+    OfficeFlicker.cs                     玩家走进走廊时让灯闪一下
+    OfficeDebugHud.cs                    左上角调试面板，显示敌人和血量
+    PatrolWaypoint.cs                    巡逻点，以及在该点停留多久
+    NavMeshDataHolder.cs                 开局载入行政处导航网格
+    StealthFollowCamera.cs               斜俯视镜头，跟着玩家移动
+    StealthNameplate.cs                  头顶中文名牌，始终朝向摄像机
+    StealthLayers.cs                     障碍、玩家、敌人使用的层号
   Editor/
-    OfficeSceneBuilder.cs
-    OfficePlaymodeValidator.cs
+    OfficeSceneBuilder.cs                按敌人库生成 EnemyTest_Office
+    OfficePlaymodeValidator.cs           Play 验收，结果写入 office-check-result.txt
 ```
 
 一条实际调用链：玩家站立走路 → `PrototypeSenseAdapter.LateUpdate` 发现水平速度 → `EmitLocomotionNoise` → `StealthNoise.Emit`（`StealthNoiseKind.Footstep`）→ `EnemyAgent.OnNoise`。类型 1 距离不超过 3.2 米时 `SetClue`，第一次会 `ConfirmDiscovery`，然后 `EnterChase`，`MoveTo` 最后声源点。人进入 1.7 米且 `MayStrike` 的射线没被挡住，就 `EnterAttack`；前摇结束再次通过检查后 `LandHit` → `PrototypePlayerController.ReceiveHit`。
