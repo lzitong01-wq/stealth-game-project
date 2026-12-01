@@ -90,10 +90,14 @@ namespace StealthDemo.EditorTools
 
             // 椅子：放在桌子正面靠一侧。
             // 不能放正中——椅子有碰撞后会把玩家顶在 1 米开外，桌子就永远贴不上去
-            // （贴桌要求距离 ≤0.45）。偏 0.42m 后，正面另一侧留出贴桌的通道。
+            // （贴桌要求距离 ≤0.45）。偏 0.35m 后，正面另一侧留出贴桌的通道。
+            //
+            // 前距 0.95 而不是 1.05：DeskNE 的椅子原来落在 (17.02, 3.75)，
+            // 距 T2-Side 的巡逻点 (17.2, 3.2) 只有 0.58m，正好等于「椅 0.28 + 敌 0.3」，
+            // 敌人站岗时会和椅子边缘重叠。往里收 0.1m 后距离 0.70m，稳稳分开。
             Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
             Vector3 right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
-            Vector3 chairPos = feet + forward * 1.05f - right * 0.42f;
+            Vector3 chairPos = feet + forward * 0.95f - right * 0.35f;
             n += Spawn("asset_chair_baked", chairPos, yaw + 180f, parent);
 
             // 桌面配件不再额外摆：asset_desk 模型本身带了屏风和桌面设备，
