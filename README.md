@@ -12,7 +12,7 @@
 | 关卡 / 敌人 AI / 视野 / 噪声 / 情报 / 攻击 | 30457 `office-enemy-test` | **零改动** |
 | 移动 / 碰撞 / 蹲伏切换 / 翻越 / 死亡 | `PrototypePlayerController` | 仅加 `sprintSpeed`（Shift 真实加速）与 `movementLocked`（翻滚期间让出位移） |
 | 玩家姿态 | 本仓库 `PlayerMotion/`（六态状态机） | 新增 `PlayerMotionBridge` 接到 12 关节骨架 |
-| 场景白模 | `潜行游戏白膜` 的 7 个 FBX | 新增 `OfficeDressing`，17 个实例 |
+| 场景白模 | `潜行游戏白膜` 的 6 个 FBX | 新增 `OfficeDressing`，17 个实例 |
 
 **白模原则：只换皮不换骨。** 办公桌的原 Cube 只关渲染、保留 BoxCollider；
 其余实心道具（椅子/灯/绿植/饮水机/CRT）补了 BoxCollider 并放障碍层，
