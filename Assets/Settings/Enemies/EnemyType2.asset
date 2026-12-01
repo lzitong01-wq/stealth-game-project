@@ -39,6 +39,7 @@ MonoBehaviour:
   immuneToFlash: 0
   flashStunDuration: 2.5
   qteDebuffDuration: 2.5
+  canBeAssassinated: 1
   backstabRange: 1.55
   backstabRearAngle: 120
   backstabDamage: 100

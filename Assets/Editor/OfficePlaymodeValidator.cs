@@ -25,6 +25,9 @@ namespace StealthPrototype.EditorTools
         static Vector3 deadPosition;
         static bool sawAttack;
         static bool acted;
+        static bool intelWalkStarted;
+        static bool closeNoted;
+        static bool joinNoted;
 
         static OfficePlaymodeValidator()
         {
@@ -58,6 +61,17 @@ namespace StealthPrototype.EditorTools
 
         static void OnEditorUpdate()
         {
+            if (!EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                string flag = System.IO.Path.Combine(DirectoryParent(), "Temp/play-office-checks.txt");
+                if (System.IO.File.Exists(flag))
+                {
+                    System.IO.File.Delete(flag);
+                    PlayChecks();
+                    return;
+                }
+            }
+
             if (!SessionState.GetBool(KeyRun, false))
                 return;
             if (!EditorApplication.isPlaying || EditorApplication.isPaused)
@@ -70,6 +84,9 @@ namespace StealthPrototype.EditorTools
                 failures = 0;
                 vaultNoises = 0;
                 healthMarks.Clear();
+                intelWalkStarted = false;
+                closeNoted = false;
+                joinNoted = false;
                 log = new StringBuilder();
                 realStart = Time.realtimeSinceStartup;
                 phaseStart = Time.time;
@@ -82,7 +99,7 @@ namespace StealthPrototype.EditorTools
 
             try
             {
-                if (Time.realtimeSinceStartup - realStart > 120f)
+                if (Time.realtimeSinceStartup - realStart > 180f)
                 {
                     Fail("总超时");
                     Finish();
@@ -355,23 +372,69 @@ namespace StealthPrototype.EditorTools
                     break;
                 case 17:
                     if (!Wait(3.4f)) return;
-                    Check(main.IsEngaged, "连续可见 3 秒后确认");
-                    Check(side.LastClueSource == ClueSource.Intel, "T2-Side 收到情报，线索 " + side.ClueLabel);
-                    Check(side.State == EnemyBehaviorState.Search || side.State == EnemyBehaviorState.Chase, "T2-Side 去线索附近，状态 " + side.StateLabel);
-                    Check(far.State == EnemyBehaviorState.Patrol && !far.IsEngaged && far.LastClueSource != ClueSource.Intel, "T2-Far 继续巡逻，状态 " + far.StateLabel);
-                    session.ResetLevel();
-                    main.WarpTo(new Vector3(6f, 0.02f, -6f), Vector3.forward);
-                    player.Teleport(new Vector3(6f, 0.02f, -4.3f), false);
-                    Note("操作：贴脸站立，确认后应追击而不是先搜");
-                    Next("近距确认");
+                    if (!intelWalkStarted)
+                    {
+                        Check(main.IsEngaged, "连续可见 3 秒后确认");
+                        Check(side.LastClueSource == ClueSource.Intel, "T2-Side 收到情报，线索 " + side.ClueLabel);
+                        Check(side.State == EnemyBehaviorState.Search || side.State == EnemyBehaviorState.Chase, "T2-Side 去线索附近，状态 " + side.StateLabel);
+                        Check(far.State == EnemyBehaviorState.Patrol && !far.IsEngaged && far.LastClueSource != ClueSource.Intel, "T2-Far 继续巡逻，状态 " + far.StateLabel);
+                        Check(side.IntelPointCount >= 2, "情报搜索点至少 2 个，实际 " + side.IntelPointCount);
+                        if (side.IntelPointCount >= 2)
+                            Note("搜索点0 " + side.IntelPointAt(0).ToString("0.00") + " 点1 " + side.IntelPointAt(1).ToString("0.00"));
+                        player.Teleport(OfficeLayout.PlayerSpawn, true);
+                        intelWalkStarted = true;
+                        return;
+                    }
+
+                    if (side.IntelPointCount >= 2
+                        && side.State == EnemyBehaviorState.Search
+                        && side.IntelPointIndex == 1
+                        && side.IntelHolding
+                        && Flat(side.transform.position, side.IntelPointAt(1)) <= 1.1f)
+                    {
+                        Check(true, "T2-Side 走到第二个搜索点并停留，位置 " + side.transform.position.ToString("0.00")
+                            + " 点 " + side.IntelPointAt(1).ToString("0.00"));
+                        Check(far.State == EnemyBehaviorState.Patrol && far.LastClueSource != ClueSource.Intel, "走到第二点时 T2-Far 仍巡逻，状态 " + far.StateLabel);
+                        intelWalkStarted = false;
+                        session.ResetLevel();
+                        main.WarpTo(new Vector3(6f, 0.02f, -6f), Vector3.forward);
+                        player.Teleport(new Vector3(6f, 0.02f, -4.3f), false);
+                        Note("操作：贴脸站立，确认后应追击而不是先搜");
+                        Next("近距确认");
+                        return;
+                    }
+
+                    if (Time.time - phaseStart > 20f)
+                    {
+                        Fail("T2-Side 没有走到第二个搜索点，状态 " + side.StateLabel
+                            + " 序号 " + side.IntelPointIndex
+                            + " 停留 " + side.IntelHolding
+                            + " 位置 " + side.transform.position.ToString("0.00")
+                            + " 点数 " + side.IntelPointCount);
+                        intelWalkStarted = false;
+                        session.ResetLevel();
+                        main.WarpTo(new Vector3(6f, 0.02f, -6f), Vector3.forward);
+                        player.Teleport(new Vector3(6f, 0.02f, -4.3f), false);
+                        Note("操作：贴脸站立，确认后应追击而不是先搜");
+                        Next("近距确认");
+                    }
                     break;
                 case 18:
-                    if (!Wait(0.45f)) return;
-                    Check(main.IsEngaged, "近距无遮挡立即确认");
-                    Check(main.State == EnemyBehaviorState.Chase || main.State == EnemyBehaviorState.Attack, "确认后进入追击或攻击，状态 " + main.StateLabel);
+                    if (!closeNoted)
+                    {
+                        if (!Wait(0.45f)) return;
+                        Check(!main.IsEngaged && main.State == EnemyBehaviorState.Alert, "贴脸也先警觉，不立即发现，状态 " + main.StateLabel);
+                        closeNoted = true;
+                        return;
+                    }
+
+                    if (!Wait(3.3f)) return;
+                    Check(main.IsEngaged, "贴脸也要连续可见 3 秒后才发现");
+                    Check(main.State == EnemyBehaviorState.Chase || main.State == EnemyBehaviorState.Attack, "发现后进入追击或攻击，状态 " + main.StateLabel);
                     healthMarks.Clear();
                     player.Teleport(new Vector3(6f, 0.02f, -2.2f), false);
                     sawAttack = false;
+                    closeNoted = false;
                     Next("攻击前摇挥空");
                     break;
                 case 19:
@@ -491,6 +554,41 @@ namespace StealthPrototype.EditorTools
                     Check(!player.IsCrouching && t1.IsEngaged, "再次站立走动被听见");
                     Check(t1.State == EnemyBehaviorState.Chase || t1.State == EnemyBehaviorState.Attack, "哨卫重新追击，状态 " + t1.StateLabel);
                     Check(FlatDistance(t1.LastCluePosition, player.transform.position) < 1.6f, "新声源在玩家身边 " + t1.LastCluePosition.ToString("0.00"));
+                    Next("近处无视线也参战");
+                    break;
+                case 26:
+                    if (!joinNoted)
+                    {
+                        session.ResetLevel();
+                        main.WarpTo(new Vector3(12f, 0.02f, -2.2f), Vector3.forward);
+                        side.waypoints = new PatrolWaypoint[0];
+                        far.waypoints = new PatrolWaypoint[0];
+                        side.WarpTo(new Vector3(16.2f, 0.02f, 1.65f), Vector3.left);
+                        far.WarpTo(OfficeLayout.Type2C, Vector3.left);
+                        player.Teleport(OfficeLayout.CounterSpot, false);
+                        if (blocker != null)
+                            UnityEngine.Object.Destroy(blocker);
+                        blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        blocker.name = "IntelWall";
+                        blocker.layer = StealthLayers.ObstacleIndex;
+                        blocker.transform.position = new Vector3(14.2f, 1.3f, 1.65f);
+                        blocker.transform.localScale = new Vector3(0.5f, 3f, 4f);
+                        joinNoted = true;
+                        phaseStart = Time.time;
+                        return;
+                    }
+
+                    if (!Wait(3.5f)) return;
+                    Check(main.IsEngaged, "主视觉敌人确认后广播");
+                    Check(side.LastVision.reason != VisionBlockReason.Visible, "隔墙时 T2-Side 看不见玩家：" + side.LastVision.reason
+                        + " 位置 " + side.transform.position.ToString("0.00")
+                        + " 眼 " + side.EyePosition.ToString("0.00"));
+                    Check(side.State == EnemyBehaviorState.Chase || side.State == EnemyBehaviorState.Attack, "距离发现位置够近时无视线也参战，状态 " + side.StateLabel);
+                    Check(far.State == EnemyBehaviorState.Patrol && far.LastClueSource != ClueSource.Intel, "范围外仍不响应，状态 " + far.StateLabel);
+                    if (blocker != null)
+                        UnityEngine.Object.Destroy(blocker);
+                    blocker = null;
+                    joinNoted = false;
                     Finish();
                     break;
             }
@@ -549,6 +647,13 @@ namespace StealthPrototype.EditorTools
         static bool Wait(float seconds)
         {
             return Time.time - phaseStart >= seconds;
+        }
+
+        static float Flat(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
         }
 
         static void Next(string title)

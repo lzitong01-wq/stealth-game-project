@@ -643,6 +643,7 @@ namespace StealthPrototype.EditorTools
             profile.canReceiveIntel = false;
             profile.investigateBait = true;
             profile.baitNoticeRadius = OfficeLayout.Type1HearRadius;
+            profile.canBeAssassinated = false;
             profile.immuneToFlash = true;
             profile.maxHealth = 3f;
             profile.chaseSpeed = 3.8f;
@@ -674,6 +675,7 @@ namespace StealthPrototype.EditorTools
             profile.joinChaseDistance = 4.5f;
             profile.investigateBait = true;
             profile.baitNoticeRadius = 8f;
+            profile.canBeAssassinated = true;
             profile.immuneToFlash = false;
             profile.maxHealth = 3f;
             profile.bodyColor = new Color(0.78f, 0.16f, 0.14f);

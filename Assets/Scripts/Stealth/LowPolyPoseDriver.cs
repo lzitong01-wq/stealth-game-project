@@ -33,7 +33,6 @@ namespace StealthPrototype
         Transform ankleR;
 
         PrototypePlayerController player;
-        EnemyStealthController enemy;
         EnemyAgent sensedEnemy;
         CharacterController body;
         NavMeshAgent agent;
@@ -79,7 +78,6 @@ namespace StealthPrototype
                 ThickenPlayerLegs();
 
             player = GetComponentInParent<PrototypePlayerController>();
-            enemy = GetComponentInParent<EnemyStealthController>();
             sensedEnemy = GetComponentInParent<EnemyAgent>();
             body = GetComponentInParent<CharacterController>();
             agent = GetComponentInParent<NavMeshAgent>();
@@ -272,18 +270,15 @@ namespace StealthPrototype
                 SetModelVisible(true);
             }
 
-            bool winding = (enemy != null && enemy.IsAttackWindup) || (sensedEnemy != null && sensedEnemy.IsAttackWindup);
-            bool attacking = (enemy != null && enemy.State == EnemyAwareness.Attack)
-                || (sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Attack);
+            bool winding = sensedEnemy != null && sensedEnemy.IsAttackWindup;
+            bool attacking = sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Attack;
             if (wasWindingUp && !winding && attacking)
                 swingUntil = Time.time + 0.32f;
             wasWindingUp = winding;
 
             bool swinging = Time.time < swingUntil;
-            bool chasing = (enemy != null && enemy.State == EnemyAwareness.Chase)
-                || (sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Chase);
-            bool suspicious = (enemy != null && enemy.State == EnemyAwareness.Suspicious)
-                || (sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Alert);
+            bool chasing = sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Chase;
+            bool suspicious = sensedEnemy != null && sensedEnemy.State == EnemyBehaviorState.Alert;
             if (suspicious && !wasSuspicious)
                 suspicionStart = Time.time;
             wasSuspicious = suspicious;
@@ -305,7 +300,7 @@ namespace StealthPrototype
             PoseLeg(hipL, kneeL, ankleL, stride * leg, Mathf.Max(0f, -stride) * (chasing ? 36f : 24f));
             PoseLeg(hipR, kneeR, ankleR, -stride * leg, Mathf.Max(0f, stride) * (chasing ? 36f : 24f));
 
-            float windup01 = enemy != null ? enemy.AttackWindup01 : (sensedEnemy != null ? sensedEnemy.AttackWindup01 : 0f);
+            float windup01 = sensedEnemy != null ? sensedEnemy.AttackWindup01 : 0f;
             float raise = winding ? Mathf.Lerp(0f, -105f, windup01) : 0f;
             if (swinging)
             {

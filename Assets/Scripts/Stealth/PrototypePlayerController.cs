@@ -591,8 +591,6 @@ namespace StealthPrototype
             }
 
             StealthSignals.RaisePlayerHit(hit);
-            if (hit.source is EnemyStealthController enemy)
-                enemy.ReleaseDeadTarget();
         }
 
         public void CaptureSpawn()

@@ -6,12 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/StealthTest.unity
-    guid: 5a92da1abe395fc4cb34e2b656dc3b18
-  - enabled: 1
-    path: Assets/Scenes/StealthTest_LowPoly.unity
-    guid: cbc0e7f56d28c41469be478c3e8dc468
-  - enabled: 1
     path: Assets/Scenes/EnemyTest_Office.unity
     guid: 288ffecfb2c149e4ba7bd5a349dd956d
   m_configObjects: {}

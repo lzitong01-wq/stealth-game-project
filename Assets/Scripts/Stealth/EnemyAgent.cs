@@ -73,6 +73,16 @@ namespace StealthPrototype
             ? Mathf.Clamp01(attackTimer / Mathf.Max(0.05f, profile != null ? profile.attackWindup : 0.6f))
             : 0f;
         public int TypeId => profile != null ? profile.typeId : 0;
+        public int IntelPointCount => intelPoints.Count;
+        public int IntelPointIndex => intelIndex;
+        public bool IntelHolding => intelHolding;
+
+        public Vector3 IntelPointAt(int index)
+        {
+            if (index < 0 || index >= intelPoints.Count)
+                return LastCluePosition;
+            return intelPoints[index];
+        }
 
         public string StateLabel
         {
@@ -82,7 +92,8 @@ namespace StealthPrototype
                 {
                     case EnemyBehaviorState.Patrol: return "巡逻";
                     case EnemyBehaviorState.Alert: return "警觉";
-                    case EnemyBehaviorState.Search: return "搜索";
+                    case EnemyBehaviorState.Search:
+                        return LastClueSource == ClueSource.Intel ? "警觉" : "搜索";
                     case EnemyBehaviorState.Chase: return "追击";
                     case EnemyBehaviorState.Attack:
                         return attackPhase == AttackPhase.Windup ? "攻击前摇" : "攻击后摇";
@@ -117,6 +128,12 @@ namespace StealthPrototype
         float holdTimer;
         bool holding;
         bool spawnSaved;
+        readonly List<Vector3> intelPoints = new List<Vector3>(5);
+        int intelIndex;
+        bool intelHolding;
+        float intelHoldTimer;
+        bool joinedAttack;
+        NavMeshPath intelPath;
         AttackPhase attackPhase;
         float attackTimer;
         float stunTimer;
@@ -286,10 +303,7 @@ namespace StealthPrototype
 
             LostTimer = 0f;
             RememberVision();
-            if (LastVision.flatDistance <= profile.immediateDistance)
-                BeginConfirm();
-            else
-                EnterAlert();
+            EnterAlert();
         }
 
         void UpdateAlert()
@@ -301,7 +315,7 @@ namespace StealthPrototype
                 LostTimer = 0f;
                 RememberVision();
                 VisibleTimer += Time.deltaTime;
-                if (LastVision.flatDistance <= profile.immediateDistance || VisibleTimer >= profile.confirmDelay)
+                if (VisibleTimer >= profile.confirmDelay)
                     BeginConfirm();
             }
             else
@@ -321,10 +335,7 @@ namespace StealthPrototype
                 RememberVision();
                 if (!IsEngaged)
                 {
-                    if (LastVision.flatDistance <= profile.immediateDistance)
-                        BeginConfirm();
-                    else
-                        EnterAlert();
+                    EnterAlert();
                     return;
                 }
 
@@ -348,6 +359,12 @@ namespace StealthPrototype
                 return;
             }
 
+            if (LastClueSource == ClueSource.Intel && intelPoints.Count > 0)
+            {
+                TickIntelSearch();
+                return;
+            }
+
             MoveTo(LastCluePosition, profile != null ? profile.chaseSpeed : 3.5f, 0.4f);
             if (HasArrived())
                 TurnSearch();
@@ -361,6 +378,22 @@ namespace StealthPrototype
                 {
                     LostTimer = 0f;
                     RememberVision();
+                    if (MayStrike())
+                    {
+                        EnterAttack();
+                        return;
+                    }
+                }
+                else if (KeepJoinedAttack())
+                {
+                    LostTimer += Time.deltaTime;
+                    LastCluePosition = target.WorldPosition;
+                    if (LostTimer >= profile.loseClueDuration)
+                    {
+                        EnterPatrol();
+                        return;
+                    }
+
                     if (MayStrike())
                     {
                         EnterAttack();
@@ -427,6 +460,17 @@ namespace StealthPrototype
                 {
                     LostTimer = 0f;
                     RememberVision();
+                }
+                else if (KeepJoinedAttack())
+                {
+                    LostTimer += Time.deltaTime;
+                    LastCluePosition = target.WorldPosition;
+                    if (LostTimer >= profile.loseClueDuration)
+                    {
+                        attackPhase = AttackPhase.None;
+                        EnterPatrol();
+                        return;
+                    }
                 }
                 else
                 {
@@ -563,10 +607,13 @@ namespace StealthPrototype
 
             SetClue(cluePosition, ClueSource.Intel, false);
             LostTimer = 0f;
-            if (Flat(transform.position, cluePosition) <= profile.joinChaseDistance && SenseVisible())
+            if (Flat(transform.position, cluePosition) <= profile.joinChaseDistance)
             {
+                ClearIntelRoute();
+                joinedAttack = true;
                 IsEngaged = true;
-                RememberVision();
+                if (target != null)
+                    LastCluePosition = target.WorldPosition;
                 if (MayStrike())
                     EnterAttack();
                 else
@@ -574,7 +621,9 @@ namespace StealthPrototype
                 return;
             }
 
+            joinedAttack = false;
             EnterSearch();
+            BuildIntelSearchPoints(cluePosition);
         }
 
         public void NotifyTargetLost()
@@ -654,6 +703,12 @@ namespace StealthPrototype
                 return false;
             }
 
+            if (profile != null && !profile.canBeAssassinated)
+            {
+                reason = "这个敌人不能暗杀";
+                return false;
+            }
+
             if (target == null)
                 ResolveTarget();
             Vector3 from = target != null ? target.WorldPosition : transform.position;
@@ -716,10 +771,7 @@ namespace StealthPrototype
                 RememberVision();
                 if (!IsEngaged)
                 {
-                    if (LastVision.flatDistance <= profile.immediateDistance)
-                        BeginConfirm();
-                    else
-                        EnterAlert();
+                    EnterAlert();
                     return;
                 }
 
@@ -873,6 +925,96 @@ namespace StealthPrototype
         {
             State = EnemyBehaviorState.Search;
             attackPhase = AttackPhase.None;
+            if (LastClueSource != ClueSource.Intel)
+            {
+                ClearIntelRoute();
+                joinedAttack = false;
+            }
+        }
+
+        bool KeepJoinedAttack()
+        {
+            return joinedAttack && target != null && target.IsTargetable;
+        }
+
+        void BuildIntelSearchPoints(Vector3 clue)
+        {
+            ClearIntelRoute();
+            if (intelPath == null)
+                intelPath = new NavMeshPath();
+
+            Vector3 from = OnMesh() ? transform.position : clue;
+            TryAddIntelPoint(clue, from, 2.5f);
+            const float radius = 2.4f;
+            TryAddIntelPoint(clue + new Vector3(radius, 0f, 0f), from, 1.35f);
+            TryAddIntelPoint(clue + new Vector3(-radius, 0f, 0f), from, 1.35f);
+            TryAddIntelPoint(clue + new Vector3(0f, 0f, radius), from, 1.35f);
+            TryAddIntelPoint(clue + new Vector3(0f, 0f, -radius), from, 1.35f);
+        }
+
+        void TryAddIntelPoint(Vector3 world, Vector3 from, float sampleRadius)
+        {
+            if (intelPoints.Count >= 4)
+                return;
+            if (!NavMesh.SamplePosition(world, out NavMeshHit hit, sampleRadius, NavMesh.AllAreas))
+                return;
+
+            Vector3 point = hit.position;
+            for (int i = 0; i < intelPoints.Count; i++)
+            {
+                if (Flat(intelPoints[i], point) < 1.05f)
+                    return;
+            }
+
+            if (OnMesh())
+            {
+                if (!NavMesh.CalculatePath(from, point, NavMesh.AllAreas, intelPath))
+                    return;
+                if (intelPath.status != NavMeshPathStatus.PathComplete)
+                    return;
+            }
+
+            intelPoints.Add(point);
+        }
+
+        void TickIntelSearch()
+        {
+            if (intelPoints.Count == 0)
+                return;
+            if (intelIndex < 0 || intelIndex >= intelPoints.Count)
+                intelIndex = 0;
+
+            if (intelHolding)
+            {
+                intelHoldTimer += Time.deltaTime;
+                TurnSearch();
+                float hold = profile != null ? Mathf.Max(0f, profile.searchHold) : 2f;
+                if (intelHoldTimer >= hold)
+                {
+                    intelHolding = false;
+                    intelHoldTimer = 0f;
+                    intelIndex = (intelIndex + 1) % intelPoints.Count;
+                }
+
+                return;
+            }
+
+            Vector3 point = intelPoints[intelIndex];
+            MoveTo(point, profile != null ? profile.chaseSpeed : 3.5f, 0.4f);
+            if (!HasArrived())
+                return;
+
+            intelHolding = true;
+            intelHoldTimer = 0f;
+            StopAgent();
+        }
+
+        void ClearIntelRoute()
+        {
+            intelPoints.Clear();
+            intelIndex = 0;
+            intelHolding = false;
+            intelHoldTimer = 0f;
         }
 
         void EnterChase()
@@ -898,6 +1040,8 @@ namespace StealthPrototype
             AlertBroadcasted = false;
             HasClue = false;
             LastClueSource = ClueSource.None;
+            joinedAttack = false;
+            ClearIntelRoute();
             holding = false;
             holdTimer = 0f;
             attackPhase = AttackPhase.None;

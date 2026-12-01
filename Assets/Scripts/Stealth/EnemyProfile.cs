@@ -26,6 +26,7 @@ namespace StealthPrototype
         public float confirmDelay = 3f;
         public float lostToSearch = 6f;
         public float loseClueDuration = 10f;
+        [Tooltip("收到共享情报后，在每个可到达搜索点停留的秒数。")]
         public float searchHold = 2f;
 
         [Header("移动与情报")]
@@ -49,6 +50,8 @@ namespace StealthPrototype
         public bool immuneToFlash;
         public float flashStunDuration = 2.5f;
         public float qteDebuffDuration = 2.5f;
+        [Tooltip("类型 2 可以暗杀。类型 1 听觉哨卫不能暗杀。")]
+        public bool canBeAssassinated;
         public float backstabRange = 1.55f;
         public float backstabRearAngle = 120f;
         public float backstabDamage = 100f;
