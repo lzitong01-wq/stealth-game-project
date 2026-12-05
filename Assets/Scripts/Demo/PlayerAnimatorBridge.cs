@@ -205,17 +205,25 @@ namespace StealthDemo
             // 站立静止由控制器里的 Idle 状态负责（它的 State.speed = 0，只冻自己）。
         }
 
-        /// <summary>翻滚：包里没有翻滚动画，用整体翻转表现。旋转中心已在 Awake 抬到髋部。</summary>
+        /// <summary>
+        /// 翻滚的视觉表现。
+        ///
+        /// 不做 360° 空翻：Voxel 的 Crouch 是蹲姿不是团身，整个人绕髋转一圈看着像
+        /// 直立翻跟头，非常出戏。这里改成「低姿滑铲」——前倾到 25° 再回正，
+        /// 位移仍然由动作层给（1.4m / 0.58s），观感是贴着地面窜出去。
+        /// </summary>
         void ApplyRollVisual()
         {
             if (visualRoot == null) return;
 
             if (runtime.State == MotionState.Roll)
             {
-                float a = 360f * PoseUtil.EaseInOut(Mathf.Clamp01(runtime.RollT));
-                visualRoot.localRotation = runtime.RollSideways
-                    ? Quaternion.Euler(0f, 0f, -a * runtime.RollDir)
-                    : Quaternion.Euler(a, 0f, 0f);
+                float t = Mathf.Clamp01(runtime.RollT);
+                float lean = 25f * Mathf.Sin(t * Mathf.PI);     // 0 → 25° → 0
+                if (runtime.RollSideways)
+                    visualRoot.localRotation = Quaternion.Euler(0f, 0f, -lean * runtime.RollDir * 0.5f);
+                else
+                    visualRoot.localRotation = Quaternion.Euler(lean, 0f, 0f);
             }
             else
             {
