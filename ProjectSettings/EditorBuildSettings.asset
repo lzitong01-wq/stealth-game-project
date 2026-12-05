@@ -8,4 +8,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/EnemyTest_Office.unity
     guid: 288ffecfb2c149e4ba7bd5a349dd956d
+  - enabled: 1
+    path: Assets/Scenes/BlankArena.unity
+    guid: 28551ee9ebe0cd94ea70f2972fd76a07
   m_configObjects: {}
