@@ -27,6 +27,8 @@ namespace StealthPrototype
         public float sprintSpeed = 6.5f;
         public float gravity = -24f;
         public Camera viewCamera;
+        [Tooltip("把 WASD 方向整体反过来。打开后按 W 会往屏幕下方（后退）走。默认关闭。")]
+        public bool invertMoveInput;
 
         /// <summary>
         /// 位移锁。动作层接管位移时（翻滚中）由 PlayerMotionBridge 临时打开，
@@ -209,6 +211,13 @@ namespace StealthPrototype
             if (Input.GetKey(KeyCode.W)) y += 1f;
             if (Input.GetKey(KeyCode.S)) y -= 1f;
 
+            // 模型脸朝 -Z（模型绕 Y 转了 180° 后朝 +Z）。这里的取反开关是为了
+            // 万一要「W 往屏幕下方走」的相反操作习惯。默认关闭：打开后按 W 变后退。
+            if (invertMoveInput)
+            {
+                x = -x;
+                y = -y;
+            }
             Vector2 input = new Vector2(x, y);
             if (input.sqrMagnitude > 1f)
                 input.Normalize();

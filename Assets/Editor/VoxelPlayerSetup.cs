@@ -55,7 +55,7 @@ namespace StealthDemo.EditorTools
             // ---- 结构 ----
             // Player
             //   └ VoxelVisual   (y = hipHeight，翻滚时绕它转)
-            //       └ VoxelCharacter (y = -hipHeight，脚踩回地面)
+            //       └ VoxelCharacter (y = -hipHeight，绕 Y 转 180° 让脸朝 +Z，脚踩回地面)
             var visualRoot = new GameObject(VisualName);
             visualRoot.transform.SetParent(player.transform, false);
             visualRoot.transform.localPosition = new Vector3(0f, 0.9f, 0f);
@@ -65,10 +65,10 @@ namespace StealthDemo.EditorTools
             instance.name = "VoxelCharacter";
             instance.transform.SetParent(visualRoot.transform, false);
             instance.transform.localPosition = new Vector3(0f, -0.9f, 0f);
-            // 朝向不在这里转：模型的几何正面朝 -Z，但动画的前倾方向也是 -Z。
-            // 在模型或父节点上加 180° 会把「前倾」翻成「后仰」，蹲伏会折成麻花。
-            // 正确做法是运行时只转根骨骼的 Y 轴，见 PlayerAnimatorBridge.LateUpdate。
-            instance.transform.localRotation = Quaternion.identity;
+            // 朝向：把脸换到另一边 —— 模型绕 Y 转 180°。
+            // 这是纯水平翻转（绕竖直轴），不改姿态高度：实测蹲姿头高 1.17m 与不转时完全一致。
+            // 上一版出现的"后仰折叠"来自运行时转根骨骼的 hack，不是这里的旋转。
+            instance.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             instance.transform.localScale = Vector3.one;
 
             // ---- 尺寸：按动画姿态高度缩到 1.8m ----

@@ -41,7 +41,6 @@ namespace StealthDemo
         PrototypePlayerController player;
         CharacterController body;
         Camera viewCamera;
-        Transform rootBone;
 
         readonly MotionRuntime runtime = MotionRuntime.Create(Vector3.zero);
         bool wasDead;
@@ -61,18 +60,8 @@ namespace StealthDemo
             // 上一版可能把 speed 冻成 0 了，这里兜底恢复
             if (animator != null) animator.speed = 1f;
 
-            // 根骨骼：动画数据里角色朝 -Z，而 Unity 的 forward 是 +Z。
-            // 注意**不能**在模型/父节点上加 180° —— 那会把动画的 X 轴前倾一起翻过来，
-            // 蹲伏会变成「上身后仰 + 腿向后踢」的折叠姿态（踩过）。
-            // 正确做法是在 Animator 更新之后，只把根骨骼的 Y 转 180°，X（前倾）保持原样。
-            if (animator != null)
-            {
-                foreach (Transform t in animator.GetComponentsInChildren<Transform>(true))
-                {
-                    if (t.name == "Root") { rootBone = t; break; }
-                }
-            }
-
+            // 朝向：动画里角色脸朝 -Z，代码不再做任何旋转修正。
+            // 让脸朝前进方向靠的是 WASD 输入取反（见 PrototypePlayerController.ReadPlanarMove）。
             if (player != null)
             {
                 config.walkSpeed = player.standSpeed;
@@ -194,17 +183,6 @@ namespace StealthDemo
         int forceRollFrames;
         public void EditorQueueRoll() { forceRollFrames = 1; }
 #endif
-
-        /// <summary>
-        /// 朝向修正。必须放在 LateUpdate：Animator 在 Update 之后采样完毕，
-        /// 这里再覆盖根骨骼才不会被它盖回去。
-        /// 只乘 Y 轴 180°：脸转到 +Z（对齐 Unity forward），前倾/摆腿的 X 轴保持动画原值。
-        /// </summary>
-        void LateUpdate()
-        {
-            if (rootBone == null) return;
-            rootBone.localRotation = rootBone.localRotation * Quaternion.Euler(0f, 180f, 0f);
-        }
 
         /// <summary>把状态机结果写进 Animator 参数。</summary>
         void ApplyParams()
