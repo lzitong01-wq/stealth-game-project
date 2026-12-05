@@ -65,9 +65,10 @@ namespace StealthDemo.EditorTools
             instance.name = "VoxelCharacter";
             instance.transform.SetParent(visualRoot.transform, false);
             instance.transform.localPosition = new Vector3(0f, -0.9f, 0f);
-            // 模型的正面朝 -Z（Unity 约定的前进方向是 +Z），不转的话人是倒着走的——
-            // 玩家按 W 往前走，看到的是后脑勺。绕 Y 转 180° 修正。
-            instance.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            // 朝向不在这里转：模型的几何正面朝 -Z，但动画的前倾方向也是 -Z。
+            // 在模型或父节点上加 180° 会把「前倾」翻成「后仰」，蹲伏会折成麻花。
+            // 正确做法是运行时只转根骨骼的 Y 轴，见 PlayerAnimatorBridge.LateUpdate。
+            instance.transform.localRotation = Quaternion.identity;
             instance.transform.localScale = Vector3.one;
 
             // ---- 尺寸：按动画姿态高度缩到 1.8m ----
