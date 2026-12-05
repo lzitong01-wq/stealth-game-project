@@ -38,6 +38,15 @@ namespace StealthDemo
         [Tooltip("低于这个速度视为静止")]
         public float idleSpeed = 0.15f;
 
+        [Header("蹲伏姿态补偿")]
+        [Tooltip("Crouch 动画的躯干实测后仰 30°，叠加这个角度把它拉成前倾。0 = 用动画原样")]
+        public float crouchLeanAngle = 50f;
+        [Tooltip("头抬起比例：躯干前倾后把脖子反向抬回来，避免只看到头顶")]
+        public float crouchHeadRaise = 0.45f;
+
+        Transform bodyBone;
+        Transform headBone;
+
         PrototypePlayerController player;
         CharacterController body;
         Camera viewCamera;
@@ -60,8 +69,9 @@ namespace StealthDemo
             // 上一版可能把 speed 冻成 0 了，这里兜底恢复
             if (animator != null) animator.speed = 1f;
 
-            // 朝向：动画里角色脸朝 -Z，代码不再做任何旋转修正。
-            // 让脸朝前进方向靠的是 WASD 输入取反（见 PrototypePlayerController.ReadPlanarMove）。
+            // 蹲伏补偿需要的骨骼在 LateUpdate 里延迟查找：
+            // Awake 阶段 Animator 还没采样，骨骼全在 bind pose（y≈0.02），按高度区分不出来。
+
             if (player != null)
             {
                 config.walkSpeed = player.standSpeed;
@@ -139,6 +149,11 @@ namespace StealthDemo
             if (Input.GetKey(KeyCode.W)) z += 1f;
             if (Input.GetKey(KeyCode.S)) z -= 1f;
 
+#if UNITY_EDITOR
+            // 编辑器测试钩子：只在设置了模拟输入时接管，正常用键盘时不受影响
+            if (forcedMove.sqrMagnitude > 0.0001f) { x = forcedMove.x; z = forcedMove.y; }
+#endif
+
             Vector3 forward = Vector3.forward;
             Vector3 right = Vector3.right;
             Camera cam = viewCamera != null ? viewCamera : Camera.main;
@@ -181,8 +196,55 @@ namespace StealthDemo
 
 #if UNITY_EDITOR
         int forceRollFrames;
+        Vector2 forcedMove;
         public void EditorQueueRoll() { forceRollFrames = 1; }
+        /// <summary>编辑器测试用：模拟 WASD 输入，不设则用真实键盘。</summary>
+        public void EditorSetMove(Vector2 v) { forcedMove = v; }
 #endif
+
+        /// <summary>
+        /// 蹲伏姿态补偿。Crouch 动画的躯干实测是 -30°（后仰），像坐在椅子上往后靠，
+        /// 不符合真实蹲伏（上身前倾、膝盖前屈、头抬起看前方）。
+        /// 这里在 Animator 采样之后，绕角色自身的右轴给躯干补一个前倾，
+        /// 再把头反向抬回来，避免前倾后只看到头顶。
+        ///
+        /// 必须放 LateUpdate：Animator 在 Update 阶段采样，之后再覆盖才不会被盖回去。
+        /// </summary>
+        void LateUpdate()
+        {
+            if (player == null) return;
+
+            // 第一帧动画采样之后才能按高度认出真骨骼（bind pose 下全挤在 y≈0.02）
+            if (bodyBone == null)
+            {
+                FindStanceBones();
+                if (bodyBone == null) return;
+            }
+
+            float crouch = runtime.State == MotionState.Crouch ? runtime.CrouchAmount : 0f;
+            if (crouch < 0.01f) return;
+
+            float lean = crouchLeanAngle * crouch;
+            Vector3 axis = player.transform.right;
+            bodyBone.rotation = Quaternion.AngleAxis(lean, axis) * bodyBone.rotation;
+            if (headBone != null)
+                headBone.rotation = Quaternion.AngleAxis(-lean * crouchHeadRaise, axis) * headBone.rotation;
+        }
+
+        /// <summary>
+        /// 找出真正的躯干和头骨骼。FBX 里同名节点有两套：
+        /// 一套是 MC_Rig 外面的占位（始终 y≈0.02），一套是 MC_Rig/Root 下面的真骨骼。
+        /// 用高度区分最稳，不依赖层级路径。
+        /// </summary>
+        void FindStanceBones()
+        {
+            if (animator == null) return;
+            foreach (Transform t in animator.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Body" && t.position.y > 0.3f) bodyBone = t;
+                else if (t.name == "Head" && t.position.y > 0.3f) headBone = t;
+            }
+        }
 
         /// <summary>把状态机结果写进 Animator 参数。</summary>
         void ApplyParams()
