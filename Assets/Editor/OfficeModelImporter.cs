@@ -25,7 +25,19 @@ namespace StealthDemo.EditorTools
             if (mi == null)
                 return;
 
-            mi.globalScale = 100f;
+            // 这批 FBX 混了两种单位标注，必须分开处理：
+            //   asset_chair/desk/lamp/plant/cooler —— UnitScaleFactor 标成 1（厘米）
+            //     但顶点是米，要靠 globalScale=100 抵消，否则只剩 8mm；
+            //   s2_*/s3_*/asset_crt —— 顶点本来就是厘米（垃圾桶 24、文件柜 200），
+            //     用 globalScale=1 让 Unity 正常 ×0.01 就能得到正确米制尺寸。
+            // 一刀切设 100 会把垃圾桶做成 24 米高。
+            string file = System.IO.Path.GetFileName(path).ToLowerInvariant();
+            bool verticesInMeters =
+                file.StartsWith("asset_") &&
+                (file.Contains("chair") || file.Contains("desk") ||
+                 file.Contains("lamp") || file.Contains("plant") || file.Contains("cooler"));
+
+            mi.globalScale = verticesInMeters ? 100f : 1f;
             mi.importCameras = false;
             mi.importLights = false;
             mi.importBlendShapes = false;

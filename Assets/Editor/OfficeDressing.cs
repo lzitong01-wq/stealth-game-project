@@ -64,6 +64,42 @@ namespace StealthDemo.EditorTools
             // ---- 通风管里的旧显示器（当杂物堆） ----
             n += Spawn("asset_crt_baked", new Vector3(-9.6f, 0f, 11.6f), 25f, root.transform);
 
+            // ================= 第二/三关家具（material 分支 s2_/s3_）=================
+            // 位置全部避开敌人巡逻路线：
+            //   T1-Vent (8.6,12)-(11.2,14.4) / T2-Main (12,-2.2)-(9.2,2.4)
+            //   T2-Side (17.2,0.8)-(20.2,3.2)-(20.2,-1.2) / T2-Far (21.2,-5.6 ~ -7.4)
+
+            // 蓝区（敌人不进来）：文件柜靠墙 + 垃圾桶 + 小盆栽
+            n += Spawn("s2_cabinet_baked", new Vector3(-22f, 0f, 6f), 90f, root.transform);
+            n += Spawn("s2_bin_baked", new Vector3(-20f, 0f, -3f), 0f, root.transform);
+            n += Spawn("s2_plant_small_baked", new Vector3(-18.5f, 0f, 5.2f), 0f, root.transform);
+
+            // 红区东侧：第二工位（z=5.5，离 T2-Side 的 (20.2,3.2) 有 1.8m）
+            n += Spawn("s2_desk_baked", new Vector3(19f, 0f, 5.6f), 90f, root.transform);
+            n += Spawn("s2_chair_baked", new Vector3(17.8f, 0f, 5.6f), 270f, root.transform);
+            // 这批模型的**原点在几何中心**（不是底面），所以不能靠 snapToGround=false 让模型自带偏移，
+            // 必须显式给目标底面高度再贴地。显示器放在 s2_desk 桌面（0.76m）
+            n += Spawn("s2_crt_baked", new Vector3(19f, 0.76f, 5.6f), 270f, root.transform, true, false);
+
+            // 北侧工作区（敌人最远到 x=11.2，这里 x≥15 安全）
+            n += Spawn("s3_work_table_baked", new Vector3(15f, 0f, 13f), 180f, root.transform);
+            n += Spawn("s3_console_table_baked", new Vector3(18.6f, 0f, 12.2f), 180f, root.transform);
+            // 白板自带 1.12m 抬升（挂墙高度）
+            n += Spawn("s3_whiteboard_baked", new Vector3(16.5f, 1.12f, 14.9f), 180f, root.transform, true, false);
+
+            // 红区北侧隔断上的白板（IntelWall 在 x=15.7）
+            n += Spawn("s2_whiteboard_baked", new Vector3(15.4f, 1.12f, 4.4f), 270f, root.transform, true, false);
+
+            // 角落纸箱堆（离 T2-Far 的 (21.2,-7.4) 留 1.6m）
+            n += Spawn("s3_carton_rect_baked", new Vector3(19.2f, 0f, -7.8f), 15f, root.transform, true, true);
+            n += Spawn("s3_carton_square_baked", new Vector3(20.0f, 0f, -7.2f), 40f, root.transform, true, true);
+
+            // 红区东角大绿植
+            n += Spawn("s2_plant_baked", new Vector3(21.5f, 0f, 8.6f), 0f, root.transform);
+
+            // 通风道口上方的一段管道（自带 2.48m 抬升，纯装饰不挡人）
+            n += Spawn("s2_duct_baked", new Vector3(-4.2f, 2.48f, 13.2f), 0f, root.transform, true, false);
+
             EditorUtility.SetDirty(level);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(level.scene);
             Debug.Log($"[Dress] 白模替换完成：{n} 个模型。原 Cube 仅关闭渲染，碰撞体与 Layer 未改动。");
@@ -121,7 +157,10 @@ namespace StealthDemo.EditorTools
             go.transform.SetParent(parent, false);
             go.transform.position = position;
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            go.transform.localScale = Vector3.one;
+            // 不要动 localScale：Unity 把 ModelImporter.globalScale 的换算结果记在 FBX 根节点的
+            // localScale 上（s2_/s3_ 那批是 100，asset_* 那批是 1）。
+            // 之前这里写死 Vector3.one，等于把 100 倍的修正清掉，
+            // 新家具全被缩小 100 倍、在场景里显示成 0.00 米的细点。
             // 纯视觉道具不带碰撞，也不参与遮挡
             foreach (Collider c in go.GetComponentsInChildren<Collider>(true))
                 Object.DestroyImmediate(c);
@@ -165,7 +204,14 @@ namespace StealthDemo.EditorTools
             {
                 BoxCollider box = go.AddComponent<BoxCollider>();
                 box.center = go.transform.InverseTransformPoint(b.center);
-                box.size = b.size;
+                // b.size 是世界尺寸，BoxCollider.size 是局部空间——必须除掉 localScale。
+                // s2_/s3_ 那批根节点 scale=100，直接用 b.size 会做出 100 倍大的碰撞体
+                // （一个垃圾桶的碰撞体盖住半个房间，把柜台翻越的落点判定全堵死了）。
+                Vector3 ls = go.transform.lossyScale;
+                box.size = new Vector3(
+                    Mathf.Abs(ls.x) > 1e-4f ? b.size.x / ls.x : b.size.x,
+                    Mathf.Abs(ls.y) > 1e-4f ? b.size.y / ls.y : b.size.y,
+                    Mathf.Abs(ls.z) > 1e-4f ? b.size.z / ls.z : b.size.z);
             }
 
             return 1;
