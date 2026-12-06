@@ -17,10 +17,70 @@ namespace StealthDemo.EditorTools
     /// 13 段动画状态与关键资源接入。必须在 Play Mode 运行；
     /// 验证器会自行暂停、逐帧 Step，结束后恢复原来的暂停状态。
     /// </summary>
+    [InitializeOnLoad]
     public static class VoxelPoseGroundingValidator
     {
         const string ControllerPath = "Assets/Art/UnityPackage/VoxelCharacter_Animator.controller";
         const string ResultFile = "voxel-pose-check-result.txt";
+        const string BatchKey = "VoxelPose.RunBatch";
+        const string BatchStartKey = "VoxelPose.BatchStart";
+        const string BatchReadyKey = "VoxelPose.BatchReady";
+
+        static VoxelPoseGroundingValidator()
+        {
+            EditorApplication.update += OnBatchUpdate;
+        }
+
+        /// <summary>
+        /// batchmode 入口：打开场景 → 进入 Play → 稳定后运行姿态验收 → 退出。
+        /// 用 SessionState 而非静态字段保存状态，因为进入 Play 会触发程序集重载。
+        /// </summary>
+        public static void RunBatch()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/EnemyTest_Office.unity");
+            SessionState.SetFloat(BatchStartKey, (float)EditorApplication.timeSinceStartup);
+            SessionState.EraseFloat(BatchReadyKey);
+            SessionState.SetBool(BatchKey, true);
+            EditorApplication.isPlaying = true;
+        }
+
+        static void OnBatchUpdate()
+        {
+            if (!SessionState.GetBool(BatchKey, false))
+                return;
+
+            double elapsed = EditorApplication.timeSinceStartup - SessionState.GetFloat(BatchStartKey, 0f);
+            if (elapsed > 300.0)
+            {
+                SessionState.SetBool(BatchKey, false);
+                Debug.LogError("[VoxelPose] batchmode 超时，未进入 Play 或场景未就绪");
+                if (Application.isBatchMode)
+                    EditorApplication.Exit(1);
+                return;
+            }
+
+            if (!EditorApplication.isPlaying || EditorApplication.isPaused)
+                return;
+            if (UnityEngine.Object.FindObjectOfType<PrototypePlayerController>() == null)
+                return;
+
+            float ready = SessionState.GetFloat(BatchReadyKey, 0f);
+            if (ready <= 0f)
+            {
+                SessionState.SetFloat(BatchReadyKey, (float)EditorApplication.timeSinceStartup);
+                return;
+            }
+            if (EditorApplication.timeSinceStartup - ready < 1.5)
+                return;
+
+            SessionState.SetBool(BatchKey, false);
+            string result = RunAll();
+            bool pass = result.StartsWith("RESULT PASS");
+            Debug.Log("[VoxelPose] " + (pass ? "姿态验收通过" : "姿态验收未全部通过"));
+            EditorApplication.isPlaying = false;
+            if (Application.isBatchMode)
+                EditorApplication.Exit(pass ? 0 : 1);
+        }
 
         static string ResultPath
         {

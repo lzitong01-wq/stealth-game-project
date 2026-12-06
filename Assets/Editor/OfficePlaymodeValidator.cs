@@ -99,7 +99,10 @@ namespace StealthPrototype.EditorTools
 
             try
             {
-                if (Time.realtimeSinceStartup - realStart > 180f)
+                // batchmode 无头低帧率下 Time.maximumDeltaTime=0.05f 会拖慢游戏时间推进，
+                // 真实耗时可达编辑器模式的数倍。放宽真实时间预算避免误判超时；
+                // 各阶段仍按游戏时间判定，验收断言逻辑不变。
+                if (Time.realtimeSinceStartup - realStart > 600f)
                 {
                     Fail("总超时");
                     Finish();

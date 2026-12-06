@@ -57,6 +57,10 @@
    → 28 条真实蒙皮顶点/动画/资源断言，结果写 voxel-pose-check-result.txt
    → 覆盖站立/蹲伏/蹲走四方向贴地、站/蹲翻滚、翻越穿插、Q 投掷与 13 段动画状态
    → 当前：RESULT PASS（28 PASS / 0 FAIL）
+
+无人值守复跑（Unity 关闭时，batchmode 跑完自动退出，退出码 0=PASS/1=FAIL）：
+  Unity.exe -batchmode -nographics -projectPath <项目根> -executeMethod StealthPrototype.EditorTools.OfficePlaymodeValidator.PlayChecksBatch -logFile <日志路径>
+  Unity.exe -batchmode -nographics -projectPath <项目根> -executeMethod StealthDemo.EditorTools.VoxelPoseGroundingValidator.RunBatch -logFile <日志路径>
 ```
 
 ---
