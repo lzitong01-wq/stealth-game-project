@@ -6,13 +6,14 @@ using UnityEngine;
 namespace StealthDemo.EditorTools
 {
     /// <summary>
-    /// 按 Mazina_X6D 提供的 AnimatorStateMachine.json 生成 AnimatorController。
+    /// 按 Mazina_X6D 提供的 AnimatorStateMachine.json 结构约定，用代码生成 AnimatorController。
+    /// JSON/文档作为资料留存，生成逻辑在本类中显式定义，运行时不读取 JSON。
     ///
     /// 结构：4 层
-    ///   Base    —— Walk/Sprint/Crouch/CrouchWalk/StandUp，默认 Walk
+    ///   Base    —— Idle/Walk/Sprint/Crouch/CrouchWalk/StandUp，默认 Idle（Walk 冻结帧）
     ///   Action  —— Empty ↔ Throw/CrouchThrow（Override）
     ///   Hit     —— Empty ↔ Hit/CrouchHit（Override）
-    ///   Death   —— Empty → HitDeath/CrouchHitDeath，播完不回 Empty（Override，保持倒地末帧）
+    ///   Death   —— Empty → HitDeath/WalkDeath/CrouchHitDeath/CrouchDeath，播完不回 Empty（Override，保持倒地末帧）
     ///
     /// 用代码生成而不是手连：过渡条件有 4 个一组（Sprint && Speed>0.1 && !Crouch && !Dead），
     /// 手连 12 条容易漏条件，生成后可直接复现。
@@ -116,10 +117,15 @@ namespace StealthDemo.EditorTools
             var deathLayer = AddOverrideLayer(ctrl, "Death", out var deathSm);
             var deathEmpty = deathSm.AddState("Empty", new Vector3(0, 0, 0));
             var hitDeath = State(deathSm, "HitDeath", clips, false, 260, -60);
+            var walkDeath = State(deathSm, "WalkDeath", clips, false, 520, -60);
             var crouchHitDeath = State(deathSm, "CrouchHitDeath", clips, false, 260, 60);
+            var crouchDeath = State(deathSm, "CrouchDeath", clips, false, 520, 60);
             deathSm.defaultState = deathEmpty;
-            Trans(deathEmpty, hitDeath, 0.05f, C("If", 0, "Dead"), C("IfNot", 0, "Crouch"));
-            Trans(deathEmpty, crouchHitDeath, 0.05f, C("If", 0, "Dead"), C("If", 0, "Crouch"));
+            // 四段死亡片段按「站/蹲 × 静止/移动」分派，避免只用到其中两段
+            Trans(deathEmpty, hitDeath, 0.05f, C("If", 0, "Dead"), C("Equals", 0, "DeathKind"));
+            Trans(deathEmpty, walkDeath, 0.05f, C("If", 0, "Dead"), C("Equals", 1, "DeathKind"));
+            Trans(deathEmpty, crouchHitDeath, 0.05f, C("If", 0, "Dead"), C("Equals", 2, "DeathKind"));
+            Trans(deathEmpty, crouchDeath, 0.05f, C("If", 0, "Dead"), C("Equals", 3, "DeathKind"));
 
             EditorUtility.SetDirty(ctrl);
             AssetDatabase.SaveAssets();
@@ -138,6 +144,8 @@ namespace StealthDemo.EditorTools
             ctrl.AddParameter("Throw", AnimatorControllerParameterType.Trigger);
             ctrl.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
             ctrl.AddParameter("Dead", AnimatorControllerParameterType.Bool);
+            // 0=站立受击 1=行走中 2=蹲姿受击 3=蹲行中，四段死亡动画都能用上
+            ctrl.AddParameter("DeathKind", AnimatorControllerParameterType.Int);
         }
 
         static AnimatorControllerLayer AddOverrideLayer(AnimatorController ctrl, string name,
@@ -208,6 +216,86 @@ namespace StealthDemo.EditorTools
                 t.AddCondition(conds[i].mode, conds[i].threshold, conds[i].param);
         }
 
+        // These source poses bend toward the mesh's back. Reflect the animated
+        // local pose across XY, below Root only; never reflect the mesh/bind pose.
+        // Baking before Animator blending also keeps StandUp and layer transitions continuous.
+        static AnimationClip CorrectStanceClip(AnimationClip source)
+        {
+            if (!source.name.StartsWith("Crouch") && source.name != "StandUp") return source;
+            string folder = Root + "/CorrectedStances";
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder(Root, "CorrectedStances");
+            string path = folder + "/" + source.name + ".anim";
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (clip == null)
+            {
+                clip = new AnimationClip();
+                AssetDatabase.CreateAsset(clip, path);
+            }
+            EditorUtility.CopySerialized(source, clip);
+            clip.name = source.name;
+            foreach (var binding in AnimationUtility.GetCurveBindings(clip))
+            {
+                if (!binding.path.StartsWith("MC_Rig/Root/")) continue;
+                string property = binding.propertyName;
+                bool negate = property == "m_LocalPosition.z"
+                    || property == "m_LocalRotation.x" || property == "m_LocalRotation.y"
+                    || property == "localEulerAnglesRaw.x" || property == "localEulerAnglesRaw.y";
+                if (!negate) continue;
+                var curve = AnimationUtility.GetEditorCurve(clip, binding);
+                var keys = curve.keys;
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    keys[i].value = -keys[i].value;
+                    keys[i].inTangent = -keys[i].inTangent;
+                    keys[i].outTangent = -keys[i].outTangent;
+                }
+                curve.keys = keys;
+                AnimationUtility.SetEditorCurve(clip, binding, curve);
+            }
+            clip.EnsureQuaternionContinuity();
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        [MenuItem("Tools/Voxel/5. 验证蹲伏前向")]
+        public static void ValidateStanceDirection()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Model/VoxelCharacter.fbx");
+            var sample = Object.Instantiate(model);
+            sample.hideFlags = HideFlags.HideAndDontSave;
+            int passed = 0;
+            try
+            {
+                var animator = sample.GetComponent<Animator>();
+                if (animator != null) animator.enabled = false;
+                var body = sample.transform.Find("MC_Rig/Root/Body");
+                var head = body.Find("Head");
+                var hip = sample.transform.Find("MC_Rig/Root/UpperLeg_L");
+                var knee = hip.Find("LowerLeg_L");
+                foreach (string name in new[] { "Crouch", "CrouchWalk" })
+                {
+                    var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(Root + "/CorrectedStances/" + name + ".anim");
+                    if (clip == null) throw new System.InvalidOperationException("Missing corrected clip: " + name);
+                    foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+                    {
+                        sample.transform.rotation = Quaternion.Euler(0f, yaw + 180f, 0f);
+                        Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                        for (int i = 0; i <= 20; i++)
+                        {
+                            clip.SampleAnimation(sample, clip.length * i / 20f);
+                            if (Vector3.Dot(head.position - body.position, forward) <= 0.05f
+                                || Vector3.Dot(knee.position - hip.position, forward) <= 0.05f)
+                                throw new System.InvalidOperationException(name + " bends backward at sample " + i);
+                            passed++;
+                        }
+                    }
+                }
+                Debug.Log("[Voxel] Stance direction PASS=" + passed + " FAIL=0");
+            }
+            finally { Object.DestroyImmediate(sample); }
+        }
+
         static Dictionary<string, AnimationClip> LoadClips()
         {
             var map = new Dictionary<string, AnimationClip>();
@@ -217,7 +305,7 @@ namespace StealthDemo.EditorTools
                 foreach (var o in AssetDatabase.LoadAllAssetsAtPath(path))
                 {
                     if (o is AnimationClip c && !c.name.StartsWith("__preview__"))
-                        map[c.name] = c;
+                        map[c.name] = CorrectStanceClip(c);
                 }
             }
             return map;

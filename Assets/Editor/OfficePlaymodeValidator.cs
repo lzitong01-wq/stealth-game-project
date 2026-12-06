@@ -219,8 +219,10 @@ namespace StealthPrototype.EditorTools
                     blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     blocker.name = "VaultBlocker";
                     blocker.layer = StealthLayers.ObstacleIndex;
-                    blocker.transform.position = new Vector3(12f, 0.75f, -1.05f);
-                    blocker.transform.localScale = new Vector3(3.2f, 1.8f, 1.6f);
+                    // 翻越落点现在会越过柜台再前滚 1m，挡板必须盖住整段落点，
+                    // 否则短落点被挡、长落点却通过，测不出「落点被堵」。
+                    blocker.transform.position = new Vector3(12f, 0.9f, -1.9f);
+                    blocker.transform.localScale = new Vector3(3.2f, 1.8f, 3.8f);
                     Physics.SyncTransforms();
                     Next("落点被堵");
                     break;

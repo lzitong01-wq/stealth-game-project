@@ -108,6 +108,8 @@ namespace StealthPrototype.EditorTools
             Floor("BranchFloor", new Vector3(11f, -0.1f, 12.6f), new Vector3(10.4f, 0.2f, 9.2f), red);
             Floor("VentFloorNS", new Vector3(-12.7f, -0.1f, 7.3f), new Vector3(3.4f, 0.2f, 4.8f), vent);
             Floor("VentFloorEW", new Vector3(-3.2f, -0.1f, 12f), new Vector3(19.2f, 0.2f, 2.8f), vent);
+            // 通风道 NS 与 EW 之间原来有 0.9m 没有地板/顶板，蹲着走过去会直接掉下去。
+            Floor("VentFloorJoin", new Vector3(-12.7f, -0.1f, 10.15f), new Vector3(3.4f, 0.2f, 1.1f), vent);
 
             Wall("Fade_BlueWest", new Vector3(-18.2f, 1.3f, 0f), new Vector3(0.4f, 2.6f, 10.4f), true);
             Wall("Fade_BlueSouth", new Vector3(-13f, 1.3f, -5.2f), new Vector3(10.4f, 2.6f, 0.4f), true);
@@ -119,6 +121,10 @@ namespace StealthPrototype.EditorTools
             Wall("Fade_CorridorSouth", new Vector3(-2.5f, 1.3f, -2f), new Vector3(11f, 2.6f, 0.4f), true);
             Wall("Fade_RedSouth", new Vector3(12.6f, 1.3f, -9.2f), new Vector3(19.6f, 2.6f, 0.4f), true);
             Wall("RedEast", new Vector3(22.4f, 1.3f, -0.5f), new Vector3(0.4f, 2.6f, 17.4f));
+            // 红区西侧原来没有外墙，玩家可以从 x=3 的楼板边缘直接走进虚空。
+            // 只封走廊开口（z ±1.8）以外的两段，走廊仍然连通。
+            Wall("RedWestNorth", new Vector3(3f, 1.3f, 4.9f), new Vector3(0.4f, 2.6f, 6.2f));
+            Wall("RedWestSouth", new Vector3(3f, 1.3f, -5.4f), new Vector3(0.4f, 2.6f, 7.2f));
             Wall("RedNorthLeft", new Vector3(5.6f, 1.3f, 8.15f), new Vector3(5.2f, 2.6f, 0.4f));
             Wall("RedNorthRight", new Vector3(18.2f, 1.3f, 8.15f), new Vector3(8.4f, 2.6f, 0.4f));
             Wall("BranchWestNorth", new Vector3(5.8f, 1.3f, 15.2f), new Vector3(0.4f, 2.6f, 4f));
@@ -129,6 +135,7 @@ namespace StealthPrototype.EditorTools
 
             Transform ventCeilingA = Wall("VentCeilingNS", new Vector3(-12.7f, 1.38f, 7.3f), new Vector3(3.2f, 0.28f, 4.6f));
             Transform ventCeilingB = Wall("VentCeilingEW", new Vector3(-4.2f, 1.38f, 12f), new Vector3(16.4f, 0.28f, 2.6f));
+            Wall("VentCeilingJoin", new Vector3(-12.7f, 1.38f, 10.15f), new Vector3(3.2f, 0.28f, 1.1f));
             Wall("VentWallALeft", new Vector3(-14.5f, 0.6f, 7.3f), new Vector3(0.3f, 1.2f, 4.6f));
             Wall("VentWallARight", new Vector3(-10.9f, 0.6f, 7.3f), new Vector3(0.3f, 1.2f, 4.6f));
             Wall("VentWallBSouth", new Vector3(-4.2f, 0.6f, 10.65f), new Vector3(16.4f, 1.2f, 0.3f));
@@ -140,6 +147,8 @@ namespace StealthPrototype.EditorTools
             Transform deskD = Wall("DeskNE", new Vector3(16.6f, 0.45f, 4.8f), new Vector3(1.7f, 0.9f, 1.2f));
             Transform counterGo = Wall("LowCounter", new Vector3(12f, 0.55f, 0f), new Vector3(2.3f, 1.1f, 0.95f));
             counterGo.gameObject.AddComponent<VaultCover>();
+            // 柜台上方给一个常驻提示，玩家不用猜哪里能翻
+            Label(level.transform, "蹲下 + E 翻越", new Vector3(12f, 1.8f, 0f), new Color(0.35f, 0.95f, 1f), 0.1f);
             Transform highWall = Wall("HighPartition", new Vector3(8.4f, 1.5f, 1.2f), new Vector3(0.45f, 3f, 3.4f));
             Wall("IntelWall", new Vector3(15.7f, 1.5f, 1.6f), new Vector3(0.4f, 3f, 8.2f));
             Wall("FarWall", new Vector3(19.4f, 1.5f, -6.4f), new Vector3(0.4f, 3f, 3.4f));
@@ -154,7 +163,7 @@ namespace StealthPrototype.EditorTools
 
             Label(level.transform, "通风口 1", OfficeLayout.VentMouth + new Vector3(0f, 1.5f, -0.4f));
             Label(level.transform, "通风口 2", OfficeLayout.VentExit + new Vector3(0f, 1.5f, 0.8f));
-            Label(level.transform, "公告", new Vector3(-16.2f, 1.7f, -2.5f));
+            Label(level.transform, "公告", new Vector3(-16.2f, 1.7f, -4.7f));
             Label(level.transform, "撤离", OfficeLayout.ExitPoint + Vector3.up * 1.6f);
             Label(level.transform, "异常工位", OfficeLayout.Record + Vector3.up * 1.3f);
 
@@ -291,13 +300,15 @@ namespace StealthPrototype.EditorTools
             doorLogic.visuals = new[] { door.GetComponent<Renderer>() };
             session.branchDoor = doorLogic;
 
-            Prop(props.transform, "Bulletin", new Vector3(-16.2f, 1.15f, -2.5f), OfficeProp.Kind.Bulletin, session, doorLogic, water, prop);
-            Prop(props.transform, "Record", OfficeLayout.Record + Vector3.up * 0.7f, OfficeProp.Kind.Record, session, doorLogic, water, prop);
-            Prop(props.transform, "Exit", OfficeLayout.ExitPoint + Vector3.up * 0.6f, OfficeProp.Kind.Exit, session, doorLogic, water, prop);
-            Prop(props.transform, "Bait", OfficeLayout.BaitSpot + Vector3.up * 0.45f, OfficeProp.Kind.Bait, session, doorLogic, water, prop);
-            Prop(props.transform, "Talisman", new Vector3(11.3f, 0.95f, 14.6f), OfficeProp.Kind.Talisman, session, doorLogic, water, prop);
-            Prop(props.transform, "Key", new Vector3(9.6f, 0.95f, 14.6f), OfficeProp.Kind.Key, session, doorLogic, water, prop);
-            Prop(props.transform, "WaterSwitch", OfficeLayout.WaterCenter + new Vector3(0f, 0.8f, 1.6f), OfficeProp.Kind.WaterSwitch, session, doorLogic, water, prop);
+            Prop(props.transform, "Bulletin", new Vector3(-16.2f, 1.15f, -4.94f), OfficeProp.Kind.Bulletin, session, doorLogic, water, prop);
+            // 记录放在 DeskNE 桌面上（桌面 0.9m），原来 0.72m 会整个埋进桌子里
+            Prop(props.transform, "Record", new Vector3(OfficeLayout.Record.x, 1.08f, 5.05f), OfficeProp.Kind.Record, session, doorLogic, water, prop);
+            Prop(props.transform, "Exit", OfficeLayout.ExitPoint + Vector3.up * 0.2f, OfficeProp.Kind.Exit, session, doorLogic, water, prop);
+            Prop(props.transform, "Bait", OfficeLayout.BaitSpot + Vector3.up * 0.2f, OfficeProp.Kind.Bait, session, doorLogic, water, prop);
+            Prop(props.transform, "Talisman", new Vector3(11.3f, 1.08f, 14.6f), OfficeProp.Kind.Talisman, session, doorLogic, water, prop);
+            Prop(props.transform, "Key", new Vector3(9.6f, 1.08f, 14.6f), OfficeProp.Kind.Key, session, doorLogic, water, prop);
+            // 水闸贴到 FarWall 北面（墙面 z=-4.7），不再悬在 z=-3.8 的空中
+            Prop(props.transform, "WaterSwitch", new Vector3(19.4f, 1f, -4.5f), OfficeProp.Kind.WaterSwitch, session, doorLogic, water, prop);
             Prop(props.transform, "DoorPrompt", new Vector3(12f, 1.2f, 7.4f), OfficeProp.Kind.Door, session, doorLogic, water, prop);
 
             OfficeDebugHud hud = systems.AddComponent<OfficeDebugHud>();
@@ -575,6 +586,11 @@ namespace StealthPrototype.EditorTools
 
         static void Label(Transform parent, string text, Vector3 position)
         {
+            Label(parent, text, position, new Color(0.95f, 0.95f, 0.9f), 0.12f);
+        }
+
+        static void Label(Transform parent, string text, Vector3 position, Color color, float size)
+        {
             var go = new GameObject(text);
             go.transform.SetParent(parent, false);
             go.transform.position = position;
@@ -583,11 +599,11 @@ namespace StealthPrototype.EditorTools
             go.transform.rotation = Quaternion.Euler(35f, 0f, 0f);
             TextMesh mesh = go.AddComponent<TextMesh>();
             mesh.text = text;
-            mesh.characterSize = 0.12f;
+            mesh.characterSize = size;
             mesh.fontSize = 48;
             mesh.anchor = TextAnchor.MiddleCenter;
             mesh.alignment = TextAlignment.Center;
-            mesh.color = new Color(0.95f, 0.95f, 0.9f);
+            mesh.color = color;
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (font != null)
                 mesh.font = font;

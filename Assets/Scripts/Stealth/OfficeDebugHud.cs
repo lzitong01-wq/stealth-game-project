@@ -10,6 +10,7 @@ namespace StealthPrototype
 
         GUIStyle body;
         GUIStyle button;
+        GUIStyle prompt;
         bool ready;
 
         void Update()
@@ -23,11 +24,13 @@ namespace StealthPrototype
             if (!Application.isPlaying || session == null)
                 return;
             Ensure();
+            string vault = session.player != null ? session.player.VaultPrompt : "";
             if (!visible)
             {
                 if (GUI.Button(new Rect(12f, 8f, 92f, 28f), "展开调试", button))
                     visible = true;
                 DrawSubtitle(620f);
+                DrawVaultPrompt(vault);
                 return;
             }
 
@@ -38,14 +41,13 @@ namespace StealthPrototype
                 visible = false;
             GUILayout.EndHorizontal();
             GUILayout.Label(session.Objective, body);
-            string vault = session.player != null ? session.player.VaultPrompt : "";
             string health = session.player != null && session.player.UsesHealth
                 ? "    血 " + session.player.Health.ToString("0")
                 : "";
             GUILayout.Label("记录 " + (session.HasRecord ? "已取得" : "未取得")
                 + health
                 + "    受击 " + session.HitCount, body);
-            GUILayout.Label(string.IsNullOrEmpty(vault) ? "E 交互  Ctrl 蹲下  Shift 疾跑  R 重置" : vault, body);
+            GUILayout.Label(string.IsNullOrEmpty(vault) ? "E 交互  Ctrl 蹲下  Space 翻滚  Q 投掷  Shift 疾跑  R 重置" : vault, body);
             if (GUILayout.Button("伤害听觉敌人 T1-Vent", button))
                 EnemyRegistry.Damage("T1-Vent", 1f, this);
             if (GUILayout.Button("伤害巡逻员甲 T2-Main", button))
@@ -75,6 +77,16 @@ namespace StealthPrototype
 
             GUILayout.EndArea();
             DrawSubtitle(480f);
+            DrawVaultPrompt(vault);
+        }
+
+        void DrawVaultPrompt(string vault)
+        {
+            if (string.IsNullOrEmpty(vault))
+                return;
+            Rect rect = new Rect(Screen.width * 0.5f - 240f, Screen.height - 178f, 480f, 42f);
+            GUI.Box(rect, GUIContent.none);
+            GUI.Label(rect, vault, prompt);
         }
 
         void DrawSubtitle(float x)
@@ -100,6 +112,11 @@ namespace StealthPrototype
             button = new GUIStyle(GUI.skin.button);
             button.font = font;
             button.fontSize = 13;
+            prompt = new GUIStyle(GUI.skin.label);
+            prompt.font = font;
+            prompt.fontSize = 22;
+            prompt.alignment = TextAnchor.MiddleCenter;
+            prompt.normal.textColor = new Color(0.4f, 0.95f, 1f);
             ready = true;
         }
     }

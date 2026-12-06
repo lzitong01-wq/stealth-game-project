@@ -1,5 +1,9 @@
+using System.Collections.Generic;
+using StealthPrototype;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace StealthDemo.EditorTools
 {
@@ -55,7 +59,7 @@ namespace StealthDemo.EditorTools
             // ---- 绿植：接待台旁 + 红区角落 + 北侧房间 ----
             n += Spawn("asset_plant_baked", new Vector3(-17.3f, 0f, 3.6f), 0f, root.transform);
             n += Spawn("asset_plant_baked", new Vector3(21.4f, 0f, -8.2f), 0f, root.transform);
-            n += Spawn("asset_plant_baked", new Vector3(15.4f, 0f, 16.2f), 0f, root.transform);
+            n += Spawn("asset_plant_baked", new Vector3(14.5f, 0f, 16.2f), 0f, root.transform);
 
             // ---- 饮水机：主通道边 + 北侧工作台旁 ----
             n += Spawn("asset_cooler_baked", new Vector3(5.0f, 0f, -8.3f), 0f, root.transform);
@@ -70,35 +74,60 @@ namespace StealthDemo.EditorTools
             //   T2-Side (17.2,0.8)-(20.2,3.2)-(20.2,-1.2) / T2-Far (21.2,-5.6 ~ -7.4)
 
             // 蓝区（敌人不进来）：文件柜靠墙 + 垃圾桶 + 小盆栽
-            n += Spawn("s2_cabinet_baked", new Vector3(-22f, 0f, 6f), 90f, root.transform);
-            n += Spawn("s2_bin_baked", new Vector3(-20f, 0f, -3f), 0f, root.transform);
-            n += Spawn("s2_plant_small_baked", new Vector3(-18.5f, 0f, 5.2f), 0f, root.transform);
+            // 蓝区地板范围 x[-18,-8] z[-5,5]。旧值 -22/-20/-18.5 全落在西墙外，
+            // 一重建就会悬在虚空里，这也是场景里那几个"漂着的白盒子"的来源。
+            n += Spawn("s2_cabinet_baked", new Vector3(-17.72f, 0f, -2.4f), 270f, root.transform);
+            n += Spawn("s2_bin_baked", new Vector3(-17.55f, 0f, -0.4f), 0f, root.transform);
+            n += Spawn("s2_plant_small_baked", new Vector3(-15.2f, 0f, 4.78f), 90f, root.transform);
 
             // 红区东侧：第二工位（z=5.5，离 T2-Side 的 (20.2,3.2) 有 1.8m）
-            n += Spawn("s2_desk_baked", new Vector3(19f, 0f, 5.6f), 90f, root.transform);
-            n += Spawn("s2_chair_baked", new Vector3(17.8f, 0f, 5.6f), 270f, root.transform);
+            // s2_desk 原始包围盒 1.04×0.76×2.64（长边在 Z），yaw 90 后长边沿 X。
+            // yaw 270 让挡板朝北、开口朝南，椅子在南侧才有放腿的位置。
+            n += Spawn("s2_desk_baked", new Vector3(19f, 0f, 5.6f), 270f, root.transform);
+            // 椅子放在长桌南侧，背朝南（模型靠背在 -Z，yaw 0 面向 +Z 的桌子）
+            n += Spawn("s2_chair_baked", new Vector3(19f, 0f, 4.62f), 0f, root.transform);
             // 这批模型的**原点在几何中心**（不是底面），所以不能靠 snapToGround=false 让模型自带偏移，
-            // 必须显式给目标底面高度再贴地。显示器放在 s2_desk 桌面（0.76m）
-            n += Spawn("s2_crt_baked", new Vector3(19f, 0.76f, 5.6f), 270f, root.transform, true, false);
+            // 必须显式给目标底面高度再贴地。显示器放在 s2_desk 桌面（0.76m），屏幕朝南对着椅子
+            n += Spawn("s2_crt_baked", new Vector3(19f, 0.76f, 5.6f), 0f, root.transform, true, false);
 
             // 北侧工作区（敌人最远到 x=11.2，这里 x≥15 安全）
             n += Spawn("s3_work_table_baked", new Vector3(15f, 0f, 13f), 180f, root.transform);
-            n += Spawn("s3_console_table_baked", new Vector3(18.6f, 0f, 12.2f), 180f, root.transform);
-            // 白板自带 1.12m 抬升（挂墙高度）
-            n += Spawn("s3_whiteboard_baked", new Vector3(16.5f, 1.12f, 14.9f), 180f, root.transform, true, false);
+            // 控制台桌靠东墙（墙内表面 x=16.0），长边沿 Z；旧值 x=18.6 已经穿到墙外
+            n += Spawn("s3_console_table_baked", new Vector3(15.5f, 0f, 15.2f), 90f, root.transform);
+            // 白板挂东墙，板背贴 x=16.0，旧值 14.9m 离墙 2.3m，等于悬空
+            n += Spawn("s3_whiteboard_baked", new Vector3(15.9f, 1.12f, 14.2f), 90f, root.transform, true, false);
 
-            // 红区北侧隔断上的白板（IntelWall 在 x=15.7）
-            n += Spawn("s2_whiteboard_baked", new Vector3(15.4f, 1.12f, 4.4f), 270f, root.transform, true, false);
+            // 红区北侧隔断上的白板（IntelWall 西面 x=15.5，正面朝走廊）
+            n += Spawn("s2_whiteboard_baked", new Vector3(15.3f, 1.12f, 2.8f), 90f, root.transform, true, false);
 
-            // 角落纸箱堆（离 T2-Far 的 (21.2,-7.4) 留 1.6m）
-            n += Spawn("s3_carton_rect_baked", new Vector3(19.2f, 0f, -7.8f), 15f, root.transform, true, true);
-            n += Spawn("s3_carton_square_baked", new Vector3(20.0f, 0f, -7.2f), 40f, root.transform, true, true);
+            // 角落纸箱堆：放到红区西南角，避开 FarWall 和 T2-Far 的 (21.2,-7.4)
+            n += Spawn("s3_carton_rect_baked", new Vector3(3.9f, 0f, -6.9f), 15f, root.transform, true, true);
+            n += Spawn("s3_carton_square_baked", new Vector3(4.9f, 0f, -6.6f), 40f, root.transform, true, true);
 
-            // 红区东角大绿植
-            n += Spawn("s2_plant_baked", new Vector3(21.5f, 0f, 8.6f), 0f, root.transform);
+            // 红区东角大绿植：靠东墙并避开落地灯（旧值 z=8.6 已经在北墙外）
+            n += Spawn("s2_plant_baked", new Vector3(21.3f, 0f, 5f), 90f, root.transform);
 
-            // 通风道口上方的一段管道（自带 2.48m 抬升，纯装饰不挡人）
-            n += Spawn("s2_duct_baked", new Vector3(-4.2f, 2.48f, 13.2f), 0f, root.transform, true, false);
+            // 通风道顶上的管道：贴着顶板上沿（1.52m）放，旧值 2.48 会悬在半空
+            n += Spawn("s2_duct_baked", new Vector3(-4.2f, 1.55f, 12f), 0f, root.transform, true, false);
+
+            // 白板如果也用白模材质，会完全融进白墙里，看起来像没挂东西。
+            TintBoard(root.transform, "s2_whiteboard_baked_dressed");
+            TintBoard(root.transform, "s3_whiteboard_baked_dressed");
+
+            // 地形模块（最后的未使用模型）作为蓝区西侧可见的背景房间：
+            // 放在半透明西墙外，补齐墙后的黑色虚空；无碰撞、不可进入，不影响导航和验收。
+            n += Spawn("terrain_baked", new Vector3(-21.9f, -0.1f, 0f), 90f, root.transform, true, false);
+            TintBackdrop(root.transform, "terrain_baked_dressed");
+            // 模块本身只有南/西两面墙，东侧朝蓝区开口、北侧补一面墙收口
+            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            backdrop.name = "terrain_backdrop_wall";
+            backdrop.transform.SetParent(root.transform, false);
+            backdrop.transform.position = new Vector3(-21.9f, 1.5f, 4.8f);
+            backdrop.transform.localScale = new Vector3(7.5f, 3f, 0.4f);
+            Object.DestroyImmediate(backdrop.GetComponent<Collider>());
+            foreach (Renderer r in backdrop.GetComponentsInChildren<Renderer>())
+                r.sharedMaterial = BackdropMaterial();
+            n++;
 
             EditorUtility.SetDirty(level);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(level.scene);
@@ -156,7 +185,9 @@ namespace StealthDemo.EditorTools
             go.name = model + "_dressed";
             go.transform.SetParent(parent, false);
             go.transform.position = position;
-            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            // 必须叠加在预制体原有旋转上：s2_/s3_ 的 FBX 根节点自带 -90° X（Z-up 转 Y-up），
+            // 直接赋 Euler(0,yaw,0) 会把这层轴转换清掉，桌子会立起来、椅子会躺下。
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * go.transform.rotation;
             // 不要动 localScale：Unity 把 ModelImporter.globalScale 的换算结果记在 FBX 根节点的
             // localScale 上（s2_/s3_ 那批是 100，asset_* 那批是 1）。
             // 之前这里写死 Vector3.one，等于把 100 倍的修正清掉，
@@ -217,7 +248,122 @@ namespace StealthDemo.EditorTools
             return 1;
         }
 
+        /// <summary>
+        /// 家具位置改动后重建导航网格。原 Bake 只在整场景生成时跑一次，
+        /// 单独重摆家具后导航还是旧碰撞体，敌人会绕着不存在的东西走。
+        /// 这里用当前场景重新收集，写回同一个 NavMesh 资产并挂回 holder。
+        /// </summary>
+        [MenuItem("Tools/Stealth Prototype/3. 重新烘焙导航（家具改动后）", false, 30)]
+        public static void RebakeNavMesh()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("[Dress] 正在播放，先退出 Play。");
+                return;
+            }
+
+            GameObject level = GameObject.Find(LevelPath);
+            NavMeshDataHolder holder = Object.FindObjectOfType<NavMeshDataHolder>();
+            if (level == null || holder == null)
+            {
+                Debug.LogError("[Dress] 找不到 Level 或 NavMeshDataHolder，无法重烘导航。");
+                return;
+            }
+
+            var markups = new List<NavMeshBuildMarkup>();
+            foreach (Collider c in level.GetComponentsInChildren<Collider>(true))
+            {
+                // 地板保持可行走；墙、桌、柜台、家具都标成不可行走
+                if (c.gameObject.name.Contains("Floor"))
+                    continue;
+                if (c.gameObject.layer != 0 && c.gameObject.layer != StealthLayers.ObstacleIndex)
+                    continue;
+                markups.Add(new NavMeshBuildMarkup
+                {
+                    root = c.transform,
+                    overrideArea = true,
+                    area = 1
+                });
+            }
+
+            int mask = (1 << 0) | (1 << StealthLayers.ObstacleIndex);
+            var bounds = new Bounds(new Vector3(4f, 0f, 4f), new Vector3(52f, 16f, 40f));
+            var sources = new List<NavMeshBuildSource>();
+            NavMeshBuilder.CollectSources(bounds, mask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+            NavMeshBuildSettings settings = NavMesh.GetSettingsByID(0);
+            settings.agentRadius = 0.35f;
+            settings.agentHeight = 1.6f;
+            settings.agentSlope = 40f;
+            settings.agentClimb = 0.25f;
+            settings.minRegionArea = 0.5f;
+
+            const string path = "Assets/NavMesh/OfficeNavMesh.asset";
+            if (AssetDatabase.LoadAssetAtPath<Object>(path) != null)
+                AssetDatabase.DeleteAsset(path);
+            NavMeshData data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
+            AssetDatabase.CreateAsset(data, path);
+            data = AssetDatabase.LoadAssetAtPath<NavMeshData>(path);
+            holder.data = data;
+            EditorUtility.SetDirty(holder);
+
+            EditorSceneManager.MarkSceneDirty(level.scene);
+            EditorSceneManager.SaveScene(level.scene);
+            Debug.Log($"[Dress] 导航已重烘：{sources.Count} 个源，{markups.Count} 个不可行走标记。");
+        }
+
         private static Material _whitebox;
+
+        private static Material _board;
+
+        private static Material BoardMaterial()
+        {
+            if (_board != null) return _board;
+            const string path = "Assets/Materials/Office/Whiteboard.mat";
+            _board = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (_board == null)
+            {
+                _board = new Material(Shader.Find("Standard")) { name = "Whiteboard" };
+                _board.color = new Color(0.52f, 0.66f, 0.76f);
+                _board.SetFloat("_Glossiness", 0.25f);
+                AssetDatabase.CreateAsset(_board, path);
+            }
+            return _board;
+        }
+
+        private static void TintBoard(Transform root, string name)
+        {
+            Transform t = root.Find(name);
+            if (t == null) return;
+            Material mat = BoardMaterial();
+            foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
+                r.sharedMaterial = mat;
+        }
+
+        private static Material _backdrop;
+
+        private static Material BackdropMaterial()
+        {
+            if (_backdrop != null) return _backdrop;
+            const string path = "Assets/Materials/Office/Backdrop.mat";
+            _backdrop = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (_backdrop == null)
+            {
+                _backdrop = new Material(Shader.Find("Standard")) { name = "Backdrop" };
+                _backdrop.color = new Color(0.52f, 0.55f, 0.6f);
+                _backdrop.SetFloat("_Glossiness", 0.05f);
+                AssetDatabase.CreateAsset(_backdrop, path);
+            }
+            return _backdrop;
+        }
+
+        private static void TintBackdrop(Transform root, string name)
+        {
+            Transform t = root.Find(name);
+            if (t == null) return;
+            Material mat = BackdropMaterial();
+            foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
+                r.sharedMaterial = mat;
+        }
 
         private static Material WhiteboxMaterial()
         {

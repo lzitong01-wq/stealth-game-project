@@ -58,8 +58,6 @@ Thumbs.db
 /Assets/Screenshots/
 *.bak
 
-# 未使用的模型资源：terrain_baked 是 9.2×7.1m 的烘焙房间壳，
-# 与 19.2×17m 的办公室关卡尺寸不匹配，当前未引用，不纳入版本库。
-/Assets/Art/Office/terrain_baked.fbx
-/Assets/Art/Office/terrain_baked.fbx.meta
+# terrain_baked 已作为蓝区西侧背景房间接入场景，必须纳入版本库；
+# 这里只继续忽略截图目录的 meta。
 /Assets/Screenshots.meta
