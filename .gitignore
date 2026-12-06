@@ -55,6 +55,7 @@ Thumbs.db
 # 本项目：验收输出、MCP 截图、本地备份
 # ---------------------------------------------------------------------------
 /office-check-result.txt
+/voxel-pose-check-result.txt
 /Assets/Screenshots/
 *.bak
 
