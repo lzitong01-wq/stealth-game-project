@@ -54,8 +54,6 @@ namespace StealthPrototype
         public float vaultWindup = 0.28f;
         public float vaultCross = 0.78f;
         public float vaultRecover = 0.32f;
-        [Tooltip("越过掩体后继续前滚的距离。原值只落在掩体背面 0.6m，跨不过两个掩体之间的空隙。")]
-        public float vaultExitDistance = 1f;
 
         [Header("受击")]
         [Tooltip("累计受击达到这个次数后死亡。0 表示只播放受击，不进入死亡。maxHealth 大于 0 时改用血量。")]
@@ -76,8 +74,6 @@ namespace StealthPrototype
         public string VaultPrompt { get; private set; }
         public string VaultDebug { get; private set; }
         public float VaultPose01 { get; private set; }
-        /// <summary>翻越过程中的前滚进度 0→1，给动画层做整周翻滚。</summary>
-        public float VaultRoll01 { get; private set; }
         public Vector3 WorldPosition => transform.position;
         public Vector3 VisionPoint => transform.position + Vector3.up * (crouching ? crouchVisionHeight : standVisionHeight);
         public bool IsTargetable => !dead && isActiveAndEnabled && gameObject.activeInHierarchy;
@@ -281,45 +277,11 @@ namespace StealthPrototype
         void RefreshVaultPrompt()
         {
             VaultPrompt = "";
-            if (TryPlanVault(out _, out _))
-            {
-                VaultPrompt = "E 翻越";
+            if (!crouching)
                 return;
-            }
-
-            // 站着靠近柜台时也给一句提示，否则玩家根本不知道这里能翻。
-            // 真正执行仍然要求蹲姿（潜行规则），提示只负责把位置和方法说清楚。
-            if (!crouching && NearVaultCover())
-                VaultPrompt = "Ctrl 蹲下后可翻越";
-        }
-
-        bool NearVaultCover()
-        {
-            VaultCover[] covers = FindObjectsOfType<VaultCover>();
-            for (int i = 0; i < covers.Length; i++)
-            {
-                Collider hull = covers[i] != null ? covers[i].GetComponent<Collider>() : null;
-                if (hull == null)
-                    continue;
-
-                Vector3 point = hull.bounds.ClosestPoint(transform.position);
-                Vector3 to = point - transform.position;
-                to.y = 0f;
-                float distance = to.magnitude;
-                if (distance > vaultStickDistance + 1f)
-                    continue;
-
-                Vector3 forward = transform.forward;
-                forward.y = 0f;
-                if (forward.sqrMagnitude < 0.0001f)
-                    forward = Vector3.forward;
-                forward.Normalize();
-                Vector3 face = distance > 0.05f ? to / distance : forward;
-                if (Vector3.Angle(forward, face) <= vaultFaceAngle)
-                    return true;
-            }
-
-            return false;
+            if (!TryPlanVault(out _, out _))
+                return;
+            VaultPrompt = "E 翻越";
         }
 
         public bool TryBeginVault()
@@ -341,13 +303,11 @@ namespace StealthPrototype
             vaultEnd = landing;
             vaultTravel = travel.normalized;
             float top = hull != null ? hull.bounds.max.y : cover.transform.position.y + 0.5f;
-            // 翻滚要整个人从掩体上方过去，脚底必须高过台面，不能只抬 0.35m 让小腿穿进去。
-            vaultPeak = Mathf.Max(vaultStart.y + 0.35f, top + 0.05f);
+            vaultPeak = Mathf.Max(vaultStart.y + 0.35f, top - crouchHeight * 0.2f);
             vaultMotion = VaultMotion.Windup;
             vaultTimer = 0f;
             vaultSoundSent = false;
             VaultPose01 = 0f;
-            VaultRoll01 = 0f;
             VaultPrompt = "";
             if (controller != null)
                 controller.enabled = false;
@@ -415,59 +375,41 @@ namespace StealthPrototype
                 return false;
             }
 
-            // 落点优先取「越过掩体后再前滚一段」，这样能跨过两个掩体之间的空隙。
-            // 如果后面被墙/家具堵住，再逐级缩短，保证贴墙的柜台也还能翻。
-            float[] extras = { vaultExitDistance, vaultExitDistance * 0.55f, 0.25f };
-            string lastFail = "";
-            bool planned = false;
-            for (int i = 0; i < extras.Length; i++)
+            landing = LandingPast(bestHull, bestDir);
+            if (!TrySnapGround(ref landing))
             {
-                Vector3 candidate = LandingPast(bestHull, bestDir, extras[i]);
-                if (!TrySnapGround(ref candidate))
-                {
-                    lastFail = "落点没有地面 " + candidate.ToString("0.00");
-                    continue;
-                }
-
-                if (CrouchBlocked(candidate, bestHull))
-                {
-                    lastFail = "落点蹲不下去 " + candidate.ToString("0.00");
-                    continue;
-                }
-
-                if (PathBlocked(transform.position, candidate, vaultPeakFor(bestHull), bestHull))
-                {
-                    lastFail = "跨越路径被挡住 " + candidate.ToString("0.00");
-                    continue;
-                }
-
-                landing = candidate;
-                planned = true;
-                VaultDebug = "可以翻越（前滚 " + extras[i].ToString("0.00") + "m）";
-                break;
-            }
-
-            if (!planned)
-            {
-                VaultDebug = lastFail;
+                VaultDebug = "落点没有地面 " + landing.ToString("0.00");
                 return false;
             }
 
+            if (CrouchBlocked(landing, bestHull))
+            {
+                VaultDebug = "落点蹲不下去 " + landing.ToString("0.00");
+                return false;
+            }
+
+            if (PathBlocked(transform.position, landing, vaultPeakFor(bestHull), bestHull))
+            {
+                VaultDebug = "跨越路径被挡住 " + landing.ToString("0.00");
+                return false;
+            }
+
+            VaultDebug = "可以翻越";
             return true;
         }
 
-        Vector3 LandingPast(Collider hull, Vector3 direction, float extra)
+        Vector3 LandingPast(Collider hull, Vector3 direction)
         {
             Bounds bounds = hull.bounds;
             float span = Mathf.Abs(direction.x) * bounds.extents.x + Mathf.Abs(direction.z) * bounds.extents.z;
             Vector3 exit = bounds.center + direction * (span + 0.02f);
             exit.y = transform.position.y;
-            return exit + direction * (bodyRadius + 0.28f + extra);
+            return exit + direction * (bodyRadius + 0.28f);
         }
 
         float vaultPeakFor(Collider hull)
         {
-            return Mathf.Max(transform.position.y + 0.35f, hull.bounds.max.y + 0.05f);
+            return Mathf.Max(transform.position.y + 0.35f, hull.bounds.max.y - crouchHeight * 0.2f);
         }
 
         bool TrySnapGround(ref Vector3 feet)
@@ -532,7 +474,6 @@ namespace StealthPrototype
             if (vaultMotion == VaultMotion.Windup)
             {
                 VaultPose01 = Mathf.Clamp01(vaultTimer / Mathf.Max(0.05f, vaultWindup)) * 0.35f;
-                VaultRoll01 = 0f;
                 if (vaultTimer < vaultWindup)
                     return;
                 if (!TryPlanVault(out VaultCover cover, out Vector3 landing) || cover != activeCover)
@@ -559,16 +500,9 @@ namespace StealthPrototype
                 float u = Mathf.Clamp01(vaultTimer / Mathf.Max(0.05f, vaultCross));
                 float shaped = u * u * (3f - 2f * u);
                 Vector3 point = Vector3.Lerp(vaultStart, vaultEnd, shaped);
-                // 旧正弦弧线要到中段才升到最高，前半段人还在台面高度时会从柜台里穿过去。
-                // 改成「快速抬到台面以上 → 保持 → 末段降落」，前滚一开始就能越过台沿。
-                float liftIn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(shaped / 0.18f));
-                float liftOut = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((shaped - 0.82f) / 0.18f));
-                float lift = liftIn * liftOut;
-                point.y = Mathf.Lerp(vaultStart.y, vaultEnd.y, shaped)
-                          + lift * Mathf.Max(0.15f, vaultPeak - vaultStart.y);
+                point.y = Mathf.Lerp(vaultStart.y, vaultEnd.y, shaped) + Mathf.Sin(shaped * Mathf.PI) * Mathf.Max(0.15f, vaultPeak - vaultStart.y);
                 transform.position = point;
                 VaultPose01 = Mathf.Sin(shaped * Mathf.PI);
-                VaultRoll01 = shaped;
                 if (u < 1f)
                     return;
                 transform.position = vaultEnd;
@@ -576,12 +510,10 @@ namespace StealthPrototype
                 vaultMotion = VaultMotion.Recover;
                 vaultTimer = 0f;
                 VaultPose01 = 0.2f;
-                VaultRoll01 = 1f;
                 return;
             }
 
             VaultPose01 = Mathf.Lerp(0.2f, 0f, Mathf.Clamp01(vaultTimer / Mathf.Max(0.05f, vaultRecover)));
-            VaultRoll01 = 1f;
             if (vaultTimer < vaultRecover)
                 return;
             FinishVault();
@@ -591,7 +523,6 @@ namespace StealthPrototype
         {
             vaultMotion = VaultMotion.None;
             VaultPose01 = 0f;
-            VaultRoll01 = 0f;
             crouching = true;
             transform.position = vaultEnd;
             ApplyStance();
@@ -604,7 +535,6 @@ namespace StealthPrototype
         {
             vaultMotion = VaultMotion.None;
             VaultPose01 = 0f;
-            VaultRoll01 = 0f;
             if (CapsuleHits(transform.position, null))
             {
                 if (!CapsuleHits(vaultStart, null))
@@ -661,7 +591,6 @@ namespace StealthPrototype
             verticalVelocity = 0f;
             vaultMotion = VaultMotion.None;
             VaultPose01 = 0f;
-            VaultRoll01 = 0f;
             VaultPrompt = "";
             if (controller != null)
                 controller.enabled = false;
@@ -698,7 +627,6 @@ namespace StealthPrototype
             movementLocked = false;
             vaultMotion = VaultMotion.None;
             VaultPose01 = 0f;
-            VaultRoll01 = 0f;
             VaultPrompt = "";
             activeCover = null;
             ApplyStance();

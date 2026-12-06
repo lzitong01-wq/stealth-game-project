@@ -187,7 +187,34 @@ NPC 不需要碰撞体。玩家走到距离该物体位置 1.85 米内，按 E�
 
 ---
 
-## 5. 改已有的一句词
+## 5. 照着做一段新对话
+
+下面做一段三句的前台对话。编号可以换成自己的，但同一份资源里的编号必须对得上。
+
+1. 在 `Assets/Settings/Story/` 右键，**Create → Stealth → Story Conversation**，命名为 `Conv_Reception`。
+2. 点开它：
+   - Conversation Id 填 `reception`
+   - Start Node Id 填 `a1`
+3. 加四个节点：
+
+| 节点编号 | 类型 | 说话人 | 正文 | 下一节点 | 文档或物品 |
+|---|---|---|---|---|---|
+| a1 | 普通对白 | 前台 | 行政处在走廊尽头。 | a2 | 空 |
+| a2 | 显示文档／物品 | 空 | 空 | a3 | 拖入一份 Layout 为 Document 的 Story Item |
+| a3 | 普通对白 | 前台 | 看完再过去。 | a4 | 空 |
+| a4 | 正常结束 | 空 | 空 | 空 | 空 |
+
+4. 若还没有那份文档：右键 **Create → Stealth → Story Item**。Item Id 填 `reception-note`，Title 填标题，Body 填正文，Layout 选 `Document`。把这个资源拖到 a2 的「文档或物品」。
+5. 看检查器警告。有「起始节点不存在」或「下一节点无效」就先改编号，不要进游戏试。
+6. 场景里选一个 NPC，Add Component → `Story Npc`，把 `Conv_Reception` 拖到 Conversation。World Label 填头顶要显示的名字。
+7. 保存场景。走进 1.85 米，出现「E 对话」。按 E 应看到 a1。点继续打开文档。点「关闭文档」应看到 a3。再点一次，按钮是「结束」，对话记完成。
+8. 执行 **Tools → Stealth Prototype → Refresh Dialogue Catalog**，这段对话会出现在 NPC 的「从对话目录指定」里。
+
+只要一句、说完就结束：只留一个普通对白，节点编号和 Start Node Id 写成同一个字，下一节点留空。按钮会直接是「结束」。
+
+---
+
+## 6. 改已有的一句词
 
 直接打开对应的 `Story Conversation`，改那个节点的正文，保存资源。
 
@@ -195,7 +222,28 @@ NPC 不需要碰撞体。玩家走到距离该物体位置 1.85 米内，按 E�
 
 ---
 
-## 6. 不要动的规则
+## 7. 相关文件
+
+| 路径 | 做什么 |
+|---|---|
+| `Assets/Scripts/Story/StoryConversation.cs` | 对话资源和节点字段 |
+| `Assets/Scripts/Story/StoryItemDefinition.cs` | 文档、纸条、工牌 |
+| `Assets/Scripts/Story/StoryDirector.cs` | 播放、完成记录、打开文档后回到哪一句 |
+| `Assets/Scripts/Story/StoryView.cs` | 对话框、整屏边框、员工守则卡片 |
+| `Assets/Scripts/Story/StoryActors.cs` | 场景里的 `Story Npc` 和 `Story Pickup` |
+| `Assets/Scripts/Stealth/OfficeSession.cs` | E 键。对话打开时不再触发世界交互 |
+| `Assets/Editor/StoryConversationEditor.cs` | 检查器里的节点列表和警告 |
+| `Assets/Editor/StorySceneBinder.cs` | 菜单 Bind Story Content |
+| `Assets/Settings/Story/` | 已经写好的对话和物品 |
+| `Assets/Resources/UI/` | 边框、名字牌、对话框切图 |
+| `Assets/Settings/Story/StoryUiTheme.asset` | 三张切图的指定位置 |
+| `Assets/Scenes/EnemyTest_Office.unity` | 正在玩的关卡 |
+
+`Library`、`Temp`、`Logs`、`UserSettings` 是本机生成的，不要提交。
+
+---
+
+## 8. 不要动的规则
 
 - 不改玩家移动、敌人 AI、E 键的原有优先级
 - 对话不设置 `Time.timeScale`

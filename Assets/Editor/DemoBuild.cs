@@ -88,12 +88,9 @@ namespace StealthDemo.EditorTools
             for (int i = 0; i < guids.Length; i++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[i]);
-                // 必须同步导入：默认的 ForceUpdate 是异步的，Reimport 完立刻 Dress 会读到
-                // 还是旧尺寸的资产（实测新家具被摆成 0.00 米、几乎看不见）。
-                AssetDatabase.ImportAsset(path,
-                    ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             }
-            Debug.Log($"[DemoBuild] 重新导入白模 {guids.Length} 个（globalScale 修正单位，同步导入）");
+            Debug.Log($"[DemoBuild] 重新导入白模 {guids.Length} 个（globalScale=100 修正单位）");
         }
 
         /// <summary>命令行入口：跑完以退出码表示成功与否，便于自动验证。</summary>

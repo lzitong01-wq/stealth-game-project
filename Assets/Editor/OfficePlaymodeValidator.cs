@@ -99,10 +99,7 @@ namespace StealthPrototype.EditorTools
 
             try
             {
-                // batchmode 无头低帧率下 Time.maximumDeltaTime=0.05f 会拖慢游戏时间推进，
-                // 真实耗时可达编辑器模式的数倍。放宽真实时间预算避免误判超时；
-                // 各阶段仍按游戏时间判定，验收断言逻辑不变。
-                if (Time.realtimeSinceStartup - realStart > 600f)
+                if (Time.realtimeSinceStartup - realStart > 180f)
                 {
                     Fail("总超时");
                     Finish();
@@ -222,10 +219,8 @@ namespace StealthPrototype.EditorTools
                     blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     blocker.name = "VaultBlocker";
                     blocker.layer = StealthLayers.ObstacleIndex;
-                    // 翻越落点现在会越过柜台再前滚 1m，挡板必须盖住整段落点，
-                    // 否则短落点被挡、长落点却通过，测不出「落点被堵」。
-                    blocker.transform.position = new Vector3(12f, 0.9f, -1.9f);
-                    blocker.transform.localScale = new Vector3(3.2f, 1.8f, 3.8f);
+                    blocker.transform.position = new Vector3(12f, 0.75f, -1.05f);
+                    blocker.transform.localScale = new Vector3(3.2f, 1.8f, 1.6f);
                     Physics.SyncTransforms();
                     Next("落点被堵");
                     break;
