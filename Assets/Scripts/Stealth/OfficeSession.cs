@@ -102,8 +102,12 @@ namespace StealthPrototype
             BannerUntil = Time.time + 2.4f;
         }
 
+        public const float InteractRange = 1.85f;
+
         public void PressInteract()
         {
+            if (StoryDirector.BlocksWorldUse)
+                return;
             if (player == null || player.IsDead || player.IsVaulting)
                 return;
             if (player.TryBeginVault())
@@ -241,6 +245,47 @@ namespace StealthPrototype
             Say(reason, 2f);
         }
 
+        public bool TalismanWouldConsumeInteract()
+        {
+            if (!HasTalisman || player == null)
+                return false;
+            var enemies = EnemyRegistry.Copy();
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                if (enemies[i] == null)
+                    continue;
+                if (Vector3.Distance(player.transform.position, enemies[i].transform.position) < 1.7f)
+                    return true;
+            }
+
+            return false;
+        }
+
+        public IOfficeInteractable FindNearestInteractable()
+        {
+            if (player == null)
+                return null;
+
+            float bestDistance = InteractRange;
+            IOfficeInteractable chosen = null;
+            MonoBehaviour[] behaviours = FindObjectsOfType<MonoBehaviour>();
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                if (!(behaviours[i] is IOfficeInteractable interactable))
+                    continue;
+                if (!interactable.CanUse(this))
+                    continue;
+                float distance = Vector3.Distance(player.transform.position, behaviours[i].transform.position);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    chosen = interactable;
+                }
+            }
+
+            return chosen;
+        }
+
         void TryInteract()
         {
             if (HasTalisman)
@@ -266,23 +311,7 @@ namespace StealthPrototype
                 }
             }
 
-            float bestDistance = 1.85f;
-            IOfficeInteractable chosen = null;
-            MonoBehaviour[] behaviours = FindObjectsOfType<MonoBehaviour>();
-            for (int i = 0; i < behaviours.Length; i++)
-            {
-                if (!(behaviours[i] is IOfficeInteractable interactable))
-                    continue;
-                if (!interactable.CanUse(this))
-                    continue;
-                float distance = Vector3.Distance(player.transform.position, behaviours[i].transform.position);
-                if (distance < bestDistance)
-                {
-                    bestDistance = distance;
-                    chosen = interactable;
-                }
-            }
-
+            IOfficeInteractable chosen = FindNearestInteractable();
             if (chosen == null)
             {
                 Say("附近没有可交互的东西。", 1.4f);
@@ -324,6 +353,7 @@ namespace StealthPrototype
                     enemies[i].ResetState();
             }
 
+            StoryDirector.ResetActiveRun();
             Say("测试已重置。", 1.6f);
         }
     }
