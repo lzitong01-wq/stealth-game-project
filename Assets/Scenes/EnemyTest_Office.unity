@@ -11504,7 +11504,6 @@ MonoBehaviour:
   sprintSpeed: 6.5
   gravity: -24
   viewCamera: {fileID: 367212854}
-  invertMoveInput: 0
   standHeight: 1.8
   crouchHeight: 0.95
   bodyRadius: 0.32

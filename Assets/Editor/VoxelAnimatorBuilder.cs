@@ -131,7 +131,7 @@ namespace StealthDemo.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log($"[Voxel] AnimatorController 已生成：{ControllerPath}（4 层 / 6 参数 / 12 过渡）");
+            Debug.Log($"[Voxel] AnimatorController 已生成：{ControllerPath}（4 层 / 7 参数 / 31 过渡）");
         }
 
         // ---------------- 工具方法 ----------------

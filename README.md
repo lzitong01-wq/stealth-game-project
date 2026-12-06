@@ -10,7 +10,7 @@
 | 模块 | 来源 | 改动 |
 |---|---|---|
 | 关卡 / 敌人 AI / 视野 / 噪声 / 情报 / 攻击 | 30457 `office-enemy-test` | 保留 AI/视野/噪声/情报/攻击规则；补齐关卡几何、家具摆位、NavMesh 重烘与玩家动作验收 |
-| 移动 / 碰撞 / 蹲伏切换 / 翻越 / 死亡 | `PrototypePlayerController` | 保留原有移动碰撞规则；新增 `sprintSpeed`、`movementLocked`、翻越前滚参数、`VaultRoll01` 与 `invertMoveInput` 开关 |
+| 移动 / 碰撞 / 蹲伏切换 / 翻越 / 死亡 | `PrototypePlayerController` | 保留原有移动碰撞规则；新增 `sprintSpeed`、`movementLocked`、翻越前滚参数与 `VaultRoll01` |
 | 玩家姿态 | 本仓库 `PlayerMotion/`（六态状态机） | 保留 `PlayerMotionBridge` 接 12 关节低模；Voxel 角色改由 `PlayerAnimatorBridge` 驱动 Animator |
 | 场景白模 | `潜行游戏白膜` 的 6 个 FBX + material 分支的 s2/s3 家具 + 背景房间 | 新增 `OfficeDressing`，33 个实例（31 家具 + 1 背景房间 + 1 补墙） |
 
@@ -67,7 +67,7 @@
 
 敌人系统 Demo。本模块负责敌人AI、敌人库，以及玩家和敌人之间的声音、视野、命中通知。场景： `Assets/Scenes/EnemyTest_Office.unity`。
 
-**Unity 2022.3.17f1c1**。渲染使用内置管线、前向渲染（`ProjectSettings` 里 `m_RenderingPath` 为 Forward，包列表中没有 URP/HDRP）。输入使用旧版 Input Manager（`activeInputHandler: 0`），代码里是 `Input.GetKey`，没有启用新 Input System。色彩空间是 Gamma。
+**当前工程使用 Unity 2022.3.62f3c1**（原敌人系统 README 写的是 2022.3.17f1c1）。渲染使用内置管线、前向渲染（`ProjectSettings` 里 `m_RenderingPath` 为 Forward，包列表中没有 URP/HDRP）。输入使用旧版 Input Manager（`activeInputHandler: 0`），代码里是 `Input.GetKey`，没有启用新 Input System。色彩空间是 Gamma。
 
 打开步骤：
 场景生成菜单是 `Tools/Stealth Prototype/Build Office Scene`（`OfficeSceneBuilder`）。它会按敌人库重做整张行政处场景，手动改过的摆放会被覆盖。验收菜单是 `Tools/Stealth Prototype/Play Office Checks`（`OfficePlaymodeValidator`）。结果写在项目根目录 `office-check-result.txt`。
