@@ -7,7 +7,7 @@ namespace StealthPrototype.Items
     /// 对齐策划案 5.2 / 5.7：
     ///   1. 右下角 3 槽位极简道具栏（编号 1/2/3、图标/色标、数量角标、状态与选中高亮）；
     ///   2. 受击红框特效（边缘红框，不做数值血条；使用精神舒缓贴恢复后消退）；
-    ///   3. 道具规则怪谈弹窗（首次拾取弹出，单击或 Esc 关闭）；
+    ///   3. 道具规则怪谈弹窗（首次拾取弹出，单击、空格或 Esc 关闭；画面用道具详情切图）；
     ///   4. 慢动作 QTE 脱身倒计时条；
     ///   5. 视野侦测战术标记（透视敌人朝向与警戒状态）。
     /// </summary>
@@ -32,6 +32,12 @@ namespace StealthPrototype.Items
         GUIStyle scanLabelStyle;
         bool stylesReady;
         Rect lastBarBounds;
+        Texture2D detailBase;
+        Texture2D detailFrame;
+        Font detailFont;
+        bool detailArtTried;
+        string[] detailItemIds;
+        Texture2D[] detailItemTex;
 
         void Awake()
         {
@@ -210,8 +216,33 @@ namespace StealthPrototype.Items
             if (def == null)
                 return;
 
-            DrawSolidRect(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.45f));
+            DrawSolidRect(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, 0.62f));
+            EnsureDetailArt();
+            if (detailBase == null)
+            {
+                DrawFallbackRuleCard(def);
+                return;
+            }
 
+            float scaleX = Screen.width / 1536f;
+            float scaleY = Screen.height / 1024f;
+            Rect board = new Rect(0f, 0f, Screen.width, Screen.height);
+
+            Color prev = GUI.color;
+            GUI.color = Color.white;
+            GUI.DrawTexture(board, detailBase, ScaleMode.StretchToFill, true);
+            Texture2D picture = ItemPicture(def);
+            if (picture != null)
+                GUI.DrawTexture(BoardRect(board, scaleX, scaleY, 0f, 0f, 820f, 1024f), picture, ScaleMode.StretchToFill, true);
+            DrawDetailCopy(board, scaleX, scaleY, def);
+            if (detailFrame != null)
+                GUI.DrawTexture(board, detailFrame, ScaleMode.StretchToFill, true);
+            GUI.color = prev;
+        }
+
+        // 素材没导入成功时仍用原来的小卡片，避免详情页空白。
+        void DrawFallbackRuleCard(ItemDefinition def)
+        {
             float w = 460f;
             float h = 235f;
             Rect card = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
@@ -227,6 +258,106 @@ namespace StealthPrototype.Items
             GUI.Label(new Rect(card.x + 20f, card.y + 64f, w - 40f, 126f), def.ruleDescription, popupBodyStyle);
             GUI.Label(new Rect(card.x + 20f, card.y + h - 34f, w - 40f, 24f),
                 "[ 单击屏幕任意处 / Esc 关闭 ]", popupHintStyle);
+        }
+
+        void EnsureDetailArt()
+        {
+            if (detailArtTried)
+                return;
+            detailArtTried = true;
+            detailBase = Resources.Load<Texture2D>("UI/ItemDetail/item_detail_base");
+            detailFrame = Resources.Load<Texture2D>("UI/ItemDetail/item_detail_frame");
+            if (detailBase != null)
+                detailBase.filterMode = FilterMode.Point;
+            if (detailFrame != null)
+                detailFrame.filterMode = FilterMode.Point;
+            detailItemIds = new[] { "bait", "flash", "talisman", "san_patch", "shock_trap", "vision_scanner" };
+            detailItemTex = new Texture2D[detailItemIds.Length];
+            for (int i = 0; i < detailItemIds.Length; i++)
+            {
+                Texture2D tex = Resources.Load<Texture2D>("UI/ItemDetail/item_" + detailItemIds[i]);
+                if (tex != null)
+                    tex.filterMode = FilterMode.Point;
+                detailItemTex[i] = tex;
+            }
+            detailFont = Font.CreateDynamicFontFromOSFont(
+                new[] { "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", "宋体", "Microsoft YaHei" }, 24);
+        }
+
+        Texture2D ItemPicture(ItemDefinition def)
+        {
+            if (def == null || detailItemIds == null)
+                return null;
+            for (int i = 0; i < detailItemIds.Length; i++)
+            {
+                if (detailItemIds[i] == def.itemId)
+                    return detailItemTex[i];
+            }
+            return null;
+        }
+
+        void DrawDetailCopy(Rect board, float scaleX, float scaleY, ItemDefinition def)
+        {
+            Color dim = new Color(150f / 255f, 143f / 255f, 135f / 255f, 1f);
+            Color main = new Color(216f / 255f, 211f / 255f, 198f / 255f, 1f);
+            Color sub = new Color(198f / 255f, 192f / 255f, 180f / 255f, 1f);
+            Color note = new Color(130f / 255f, 126f / 255f, 118f / 255f, 1f);
+
+            GUI.Label(BoardRect(board, scaleX, scaleY, 900f, 60f, 420f, 28f), def.effectType.ToChineseLabel(),
+                DetailStyle(scaleY, 18, FontStyle.Normal, dim, TextAnchor.UpperLeft, false));
+            GUI.Label(BoardRect(board, scaleX, scaleY, 905f, 150f, 560f, 70f), def.displayName,
+                DetailStyle(scaleY, 52, FontStyle.Bold, main, TextAnchor.UpperLeft, false));
+            GUI.Label(BoardRect(board, scaleX, scaleY, 900f, 278f, 560f, 40f), UsageLabel(def.usageType),
+                DetailStyle(scaleY, 26, FontStyle.Normal, sub, TextAnchor.UpperLeft, false));
+            GUI.Label(BoardRect(board, scaleX, scaleY, 892f, 432f, 578f, 240f), def.ruleDescription,
+                DetailStyle(scaleY, 24, FontStyle.Normal, main, TextAnchor.UpperLeft, true));
+            GUI.Label(BoardRect(board, scaleX, scaleY, 892f, 690f, 240f, 28f), "使用说明",
+                DetailStyle(scaleY, 20, FontStyle.Bold, dim, TextAnchor.UpperLeft, false));
+            GUI.Label(BoardRect(board, scaleX, scaleY, 896f, 726f, 560f, 80f), def.useToast,
+                DetailStyle(scaleY, 17, FontStyle.Normal, note, TextAnchor.UpperLeft, true));
+            GUI.Label(BoardRect(board, scaleX, scaleY, 892f, 848f, 560f, 48f), AcquiredLine(def),
+                DetailStyle(scaleY, 16, FontStyle.Normal, Color.white, TextAnchor.UpperLeft, true));
+            GUI.Label(BoardRect(board, scaleX, scaleY, 892f, 930f, 560f, 28f), "单击、空格或 Esc 关闭",
+                DetailStyle(scaleY, 16, FontStyle.Normal, note, TextAnchor.MiddleRight, false));
+        }
+
+        static Rect BoardRect(Rect board, float scaleX, float scaleY, float x, float y, float w, float h)
+        {
+            return new Rect(board.x + x * scaleX, board.y + y * scaleY, w * scaleX, h * scaleY);
+        }
+
+        GUIStyle DetailStyle(float scale, int size, FontStyle fontStyle, Color color, TextAnchor anchor, bool wrap)
+        {
+            GUIStyle style = new GUIStyle(GUI.skin.label)
+            {
+                font = detailFont != null ? detailFont : popupBodyStyle.font,
+                fontSize = Mathf.Max(8, Mathf.RoundToInt(size * scale)),
+                fontStyle = fontStyle,
+                alignment = anchor,
+                wordWrap = wrap
+            };
+            style.normal.textColor = color;
+            return style;
+        }
+
+        string AcquiredLine(ItemDefinition def)
+        {
+            int slot = controller != null ? controller.FindSlotById(def.itemId) : -1;
+            if (slot < 0)
+                return "获得道具「" + def.displayName + "」。";
+            return "获得道具「" + def.displayName + "」，按 " + (slot + 1) + " 切换并使用。";
+        }
+
+        static string UsageLabel(ItemUsageType usage)
+        {
+            switch (usage)
+            {
+                case ItemUsageType.Throwable: return "投掷";
+                case ItemUsageType.Placeable: return "布置";
+                case ItemUsageType.Instant: return "即时";
+                case ItemUsageType.Consumable: return "使用";
+                default: return "";
+            }
         }
 
         // ==================== 4. 慢动作 QTE 提示条（策划案 3.2） ====================

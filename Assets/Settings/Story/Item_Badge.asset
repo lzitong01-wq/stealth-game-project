@@ -17,4 +17,4 @@ MonoBehaviour:
   body: "\u2588\u2588\u516C\u53F8\n\u5DE5\u53F7\u3000\u2014\u2014\n2000\u5E742\u670829\u65E5\n\u884C\u653F\u5904"
   meta: "\u8BC1\u4EF6"
   image: {fileID: 0}
-  layout: 0
+  layout: 2

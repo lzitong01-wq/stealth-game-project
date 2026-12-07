@@ -130,13 +130,13 @@ namespace StealthPrototype
             frameRoot.SetActive(false);
 
             var tag = MakeImage("Tag", dialogueRoot.transform, Color.white, out var tagRect);
-            PlaceDesign(tagRect, 103f, 754f, 317f, 55f);
+            PlaceDesign(tagRect, 103f, 802f, 254f, 44f);
             ApplyArt(tag, this.theme.nameTag, false);
             if (tag.sprite == null)
                 tag.color = this.theme.panel;
 
             var panel = MakeImage("Panel", dialogueRoot.transform, Color.white, out dialogueInner);
-            PlaceDesign(dialogueInner, 103f, 804f, 1371f, 186f);
+            PlaceDesign(dialogueInner, 103f, 841f, 1097f, 149f);
             ApplyArt(panel, this.theme.dialoguePanel, true);
             if (panel.sprite == null)
                 panel.color = this.theme.panel;
@@ -154,16 +154,17 @@ namespace StealthPrototype
             portraitImage.color = Color.white;
             portraitSlot.SetActive(false);
 
-            nameText = MakeText("Name", tag.transform, artText, 24, TextAnchor.MiddleLeft, bodyFont);
+            nameText = MakeText("Name", tag.transform, artText, 19, TextAnchor.MiddleLeft, bodyFont);
             Stretch(nameText.rectTransform, 18f, 8f, 12f, 8f);
-            lineText = MakeText("Body", dialogueInner, artText, 30, TextAnchor.UpperLeft, bodyFont);
+            lineText = MakeText("Body", dialogueInner, artText, 24, TextAnchor.UpperLeft, bodyFont);
             lineText.horizontalOverflow = HorizontalWrapMode.Wrap;
             lineText.verticalOverflow = VerticalWrapMode.Truncate;
 
             var next = MakeButton("Continue", dialogueInner, "继续", this.theme, bodyFont, onContinue, out continueText);
             next.GetComponent<Image>().color = Color.black;
-            continueText.fontSize = 27;
-            PlaceBottomRight(next.GetComponent<RectTransform>(), 28f, 22f);
+            continueText.fontSize = 22;
+            PlaceBottomRight(next.GetComponent<RectTransform>(), 22f, 18f);
+            next.GetComponent<RectTransform>().sizeDelta = new Vector2(96f, 29f);
             if (bodyFont != null)
                 Font.textureRebuilt += OnFontRebuilt;
             dialogueRoot.SetActive(false);
@@ -312,12 +313,12 @@ namespace StealthPrototype
             if (hasPortrait)
                 portraitImage.sprite = portrait;
 
-            float textLeft = hasPortrait ? 148f : 52f;
+            float textLeft = hasPortrait ? 118f : 42f;
             var bodyRect = lineText.rectTransform;
             bodyRect.anchorMin = new Vector2(0f, 0f);
             bodyRect.anchorMax = new Vector2(1f, 1f);
-            bodyRect.offsetMin = new Vector2(textLeft, 64f);
-            bodyRect.offsetMax = new Vector2(-150f, -42f);
+            bodyRect.offsetMin = new Vector2(textLeft, 51f);
+            bodyRect.offsetMax = new Vector2(-120f, -34f);
         }
 
         public void SetLinePresentation(float alpha, float lift)
@@ -399,7 +400,7 @@ namespace StealthPrototype
                 itemPanel.offsetMin = Vector2.zero;
                 itemPanel.offsetMax = Vector2.zero;
                 itemPanel.anchoredPosition = new Vector2(0f, 24f);
-                itemPanel.sizeDelta = new Vector2(720f, 560f);
+                itemPanel.sizeDelta = new Vector2(576f, 448f);
                 itemBodyText.color = artText;
                 titleText.color = artText;
                 metaText.color = artText;

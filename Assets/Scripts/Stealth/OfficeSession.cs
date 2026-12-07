@@ -408,6 +408,10 @@ namespace StealthPrototype
             for (int i = 0; i < pickups.Length; i++)
                 pickups[i].ResetProp();
 
+            StoryPickup[] storyPickups = FindObjectsOfType<StoryPickup>();
+            for (int i = 0; i < storyPickups.Length; i++)
+                storyPickups[i].ResetProp();
+
             var enemies = EnemyRegistry.Copy();
             for (int i = 0; i < enemies.Count; i++)
             {
