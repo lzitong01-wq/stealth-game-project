@@ -556,6 +556,22 @@ namespace StealthDemo.EditorTools
                 if (EditorApplication.isPlayingOrWillChangePlaymode)
                     return;
 
+                string sceneObstacleFlag = UnityFbxReadyObstacleBinder.SceneFlagFullPath;
+                if (File.Exists(sceneObstacleFlag))
+                {
+                    File.Delete(sceneObstacleFlag);
+                    UnityFbxReadyObstacleBinder.BindActiveScene(true);
+                    return;
+                }
+
+                string obstacleFlag = UnityFbxReadyObstacleBinder.FlagFullPath;
+                if (File.Exists(obstacleFlag))
+                {
+                    File.Delete(obstacleFlag);
+                    UnityFbxReadyObstacleBinder.BindAll(true);
+                    return;
+                }
+
                 string organizeFlag = UnityFbxReadyMaterialBinder.OrganizeFlagFullPath;
                 if (File.Exists(organizeFlag))
                 {
