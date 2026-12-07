@@ -346,7 +346,7 @@ namespace StealthDemo
 
             if (player != null && player.IsVaulting)
             {
-                ApplyRollPose(player.VaultRoll01, false, 1, vaultGroundOffset);
+                ApplyRollPose(player.VaultPose01, false, 1, vaultGroundOffset);
                 return;
             }
 
