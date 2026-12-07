@@ -654,6 +654,29 @@ namespace StealthPrototype
             StealthSignals.RaisePlayerHit(hit);
         }
 
+        /// <summary>
+        /// 恢复主角状态（供「精神舒缓贴」等 SAN 回复道具调用；策划案 5.2）。
+        /// 返回 true 表示实际产生了恢复，满状态或已死亡时返回 false。
+        /// </summary>
+        public bool Heal(float amount)
+        {
+            if (dead || amount <= 0f)
+                return false;
+
+            if (UsesHealth)
+            {
+                if (Health >= maxHealth - 0.001f)
+                    return false;
+                Health = Mathf.Min(maxHealth, Health + amount);
+                return true;
+            }
+
+            if (hitsTaken <= 0)
+                return false;
+            hitsTaken = Mathf.Max(0, hitsTaken - Mathf.CeilToInt(amount));
+            return true;
+        }
+
         void Die(StealthHitInfo hit)
         {
             dead = true;

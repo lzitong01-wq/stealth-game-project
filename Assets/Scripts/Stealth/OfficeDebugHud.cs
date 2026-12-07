@@ -47,7 +47,9 @@ namespace StealthPrototype
             GUILayout.Label("记录 " + (session.HasRecord ? "已取得" : "未取得")
                 + health
                 + "    受击 " + session.HitCount, body);
-            GUILayout.Label(string.IsNullOrEmpty(vault) ? "E 交互  Ctrl 蹲下  Space 翻滚  Q 投掷  Shift 疾跑  R 重置" : vault, body);
+            GUILayout.Label(string.IsNullOrEmpty(vault)
+                ? "E 交互  Ctrl 蹲下  Space 翻滚  1/2/3 选道具  左键/G 用道具  Q 扔杂物  Shift 疾跑  R 重置"
+                : vault, body);
             if (GUILayout.Button("伤害听觉敌人 T1-Vent", button))
                 EnemyRegistry.Damage("T1-Vent", 1f, this);
             if (GUILayout.Button("伤害巡逻员甲 T2-Main", button))

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using StealthPrototype;
+using StealthPrototype.Items;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -290,6 +291,12 @@ namespace StealthPrototype.EditorTools
             var sessionGo = systems;
             OfficeSession session = sessionGo.AddComponent<OfficeSession>();
             session.player = player;
+            ItemSystemController itemSystem = sessionGo.AddComponent<ItemSystemController>();
+            itemSystem.session = session;
+            itemSystem.player = player;
+            session.itemSystem = itemSystem;
+            ItemBarHud itemBarHud = sessionGo.AddComponent<ItemBarHud>();
+            itemBarHud.controller = itemSystem;
             ElectricWaterZone water = waterGo.AddComponent<ElectricWaterZone>();
             water.session = session;
             water.damage = 100f;
@@ -310,6 +317,9 @@ namespace StealthPrototype.EditorTools
             // 水闸贴到 FarWall 北面（墙面 z=-4.7），不再悬在 z=-3.8 的空中
             Prop(props.transform, "WaterSwitch", new Vector3(19.4f, 1f, -4.5f), OfficeProp.Kind.WaterSwitch, session, doorLogic, water, prop);
             Prop(props.transform, "DoorPrompt", new Vector3(12f, 1.2f, 7.4f), OfficeProp.Kind.Door, session, doorLogic, water, prop);
+            // 策划案 6.2：欢迎区入口获得第一个可拾取道具（精神舒缓贴）；支线房补充漏电插线板（布置类）
+            PickupProp(props.transform, "SanPatch", new Vector3(-11.2f, 0.35f, -2.5f), "san_patch", 1, "拾取精神舒缓贴", new Color(0.32f, 0.85f, 0.72f));
+            PickupProp(props.transform, "ShockTrap", new Vector3(10.4f, 1.08f, 14.6f), "shock_trap", 1, "拾取漏电插线板", new Color(0.28f, 0.72f, 0.98f));
 
             OfficeDebugHud hud = systems.AddComponent<OfficeDebugHud>();
             hud.session = session;
@@ -608,6 +618,31 @@ namespace StealthPrototype.EditorTools
             if (font != null)
                 mesh.font = font;
             go.AddComponent<StealthPrototype.BillboardText>();
+        }
+
+        static void PickupProp(Transform parent, string name, Vector3 position, string itemId, int quantity, string prompt, Color color)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            go.transform.localScale = Vector3.one * 0.30f;
+            go.layer = 2;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            SphereCollider trigger = go.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 1.0f;
+            Renderer r = go.GetComponent<Renderer>();
+            if (r != null)
+            {
+                Material mat = new Material(Shader.Find("Standard"));
+                mat.color = color;
+                r.sharedMaterial = mat;
+            }
+            ItemPickupProp pickup = go.AddComponent<ItemPickupProp>();
+            pickup.itemId = itemId;
+            pickup.quantity = quantity;
+            pickup.promptLabel = prompt;
         }
 
         static GameObject CreateBox(string name, Transform parent, Vector3 position, Vector3 scale, Material material, int layer, bool collider)

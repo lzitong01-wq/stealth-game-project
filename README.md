@@ -12,8 +12,9 @@
 | 模块 | 来源 | 改动 |
 |---|---|---|
 | 关卡 / 敌人 AI / 视野 / 噪声 / 情报 / 攻击 | 30457 `office-enemy-test` | 保留 AI/视野/噪声/情报/攻击规则；补齐关卡几何、家具摆位、NavMesh 重烘与玩家动作验收 |
-| 移动 / 碰撞 / 蹲伏切换 / 翻越 / 死亡 | `PrototypePlayerController` | 保留原有移动碰撞规则；新增 `sprintSpeed`、`movementLocked`、翻越前滚参数与 `VaultRoll01` |
+| 移动 / 碰撞 / 蹲伏切换 / 翻越 / 死亡 | `PrototypePlayerController` | 保留原有移动碰撞规则；新增 `sprintSpeed`、`movementLocked`、翻越前滚参数、`VaultRoll01` 与 `Heal` |
 | 玩家姿态 | 本仓库 `PlayerMotion/`（六态状态机） | 保留 `PlayerMotionBridge` 接 12 关节低模；Voxel 角色改由 `PlayerAnimatorBridge` 驱动 Animator |
+| 道具 / 技能系统 | 本仓库 `Items/`（对齐《策划案（梳理版）》） | 3 槽位道具栏、6 状态流转、对象池实体、受击红框、规则弹窗、QTE 脱身与电水陷阱联动 |
 | 场景白模 | `潜行游戏白膜` 的 6 个 FBX + material 分支的 s2/s3 家具 + 背景房间 | 新增 `OfficeDressing`，33 个实例（31 家具 + 1 背景房间 + 1 补墙） |
 
 **白模原则：只换皮不换骨。** 办公桌的原 Cube 只关渲染、保留 BoxCollider；
@@ -30,11 +31,27 @@
 | **Space** | **翻滚**：贴高墙/高隔断时侧翻跨过去；空地时按输入方向前滚（2.8m / 0.7s）；蹲着滚完仍是蹲姿 |
 | E | 交互；蹲着面向「可翻越」矮柜台时前滚翻过去（越过柜台后再滚约 1m）。站到柜台旁会提示「Ctrl 蹲下后可翻越」 |
 | Q | 扔杂物：站/蹲投掷动画各一段，落地只响一次 `ThrowLanding`，听觉敌人去落点搜而不是继续追人 |
+| **1 / 2 / 3** | **切换道具槽位**（右下角 3 槽位极简道具栏高亮） |
+| **鼠标左键 / G** | **使用当前选中道具**（投掷 / 布置陷阱 / 强光 / 暗杀 / 精神舒缓贴 / 视野侦测） |
+| **F** | 被敌人确认发现且持有强光时，在慢动作 **QTE** 窗口内按下脱身并令敌人失能 |
 | R | 重开关卡 |
 | F1 | 收起/展开左上角调试面板 |
 
 **掩体分两级**：≥1.2m 的高掩体（隔断、饮水机、绿植）用站姿贴墙、单手扶墙；
 矮掩体（办公桌 0.9m、椅子 0.84m）不触发站姿——**蹲下去才是真的躲住**。
+
+## 道具系统
+
+> 详细事件树、资源配置与对象池设计见 [Docs/道具系统架构设计.md](Docs/道具系统架构设计.md)
+
+| 道具 ID | 名称 | 类型 | 效果与团队系统对接 |
+|---|---|---|---|
+| `bait` | 金属文具盒（诱饵） | 投掷类 | 抛物线飞行并检测墙体/敌人碰撞，落地触发 `StealthNoise.Emit(ThrowLanding)` |
+| `flash` | 应急强光手电 | 即时类 | 前方 6.5m 锥形遮挡检测 → `EnemyAgent.ApplyDisable(2.5s, true)`；支持 QTE 脱身 |
+| `talisman` | 工牌符咒 | 即时类 | 贴近敌人背后调用 `EnemyAgent.TryBackstab`（类型 2 可暗杀，类型 1 免疫） |
+| `san_patch` | 精神舒缓贴 | 消耗类 | 调用 `PrototypePlayerController.Heal`，消退屏幕边缘受击红框 |
+| `shock_trap` | 漏电插线板 | 布置类 | 落地为「已布置未使用」，敌人踏入触发麻痹；位于 `ElectricWaterZone` 内触发电水短路击杀 |
+| `vision_scanner` | 工位巡检卡 | 即时类 | 6 秒内透视场上敌人位置、距离与警戒状态 |
 
 ## 技术要点
 
@@ -229,6 +246,16 @@ Assets/
     StealthFollowCamera.cs               斜俯视镜头，跟着玩家移动
     StealthNameplate.cs                  头顶中文名牌，始终朝向摄像机
     StealthLayers.cs                     障碍、玩家、敌人使用的层号
+  Scripts/Items/
+    ItemTypes.cs                         6 种道具状态枚举、效果枚举与槽位运行时数据
+    ItemDefinition.cs                    单个道具 ScriptableObject 配置（与 EnemyProfile 同构）
+    ItemCatalog.cs                       道具库与 6 种策划案标准道具运行时兜底配置
+    ItemSignals.cs                       零 GC 值类型道具事件总线（与 StealthSignals 同构）
+    ItemEntityPool.cs                    投掷物、布置陷阱与波纹特效对象池
+    ItemEntity.cs                        抛物线防穿模碰撞、陷阱判定体积与电水联动
+    ItemPickupProp.cs                    实现 IOfficeInteractable 的场景可拾取道具
+    ItemSystemController.cs              3 槽位核心管理器、输入、慢动作 QTE 与视野侦测
+    ItemBarHud.cs                        右下角 3 槽道具栏、受击红框、规则弹窗与 QTE 条
   Editor/
     OfficeSceneBuilder.cs                按敌人库生成 EnemyTest_Office
     OfficePlaymodeValidator.cs           Play 验收，结果写入 office-check-result.txt

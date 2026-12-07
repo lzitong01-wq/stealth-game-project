@@ -32,8 +32,8 @@ namespace StealthPrototype
                     case Kind.Bulletin: return "阅读公告";
                     case Kind.Record: return consumed ? "" : "拿取异常工位记录";
                     case Kind.Exit: return "撤离";
-                    case Kind.Bait: return "";
-                    case Kind.Talisman: return "";
+                    case Kind.Bait: return consumed ? "" : "拾取金属文具盒（诱饵）";
+                    case Kind.Talisman: return consumed ? "" : "拾取工牌符咒";
                     case Kind.Key: return consumed ? "" : "拿取钥匙";
                     case Kind.WaterSwitch: return "切换积水通电";
                     case Kind.Door: return door != null && door.IsLocked ? "打开支线房门" : "门已打开";
@@ -44,9 +44,7 @@ namespace StealthPrototype
 
         public bool CanUse(OfficeSession current)
         {
-            if (kind == Kind.Bait || kind == Kind.Talisman)
-                return false;
-            if (kind == Kind.Record || kind == Kind.Key)
+            if (kind == Kind.Record || kind == Kind.Key || kind == Kind.Bait || kind == Kind.Talisman)
                 return !consumed;
             return true;
         }
