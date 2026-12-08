@@ -33,25 +33,44 @@ namespace StealthPrototype
     }
 
     /// <summary>
-    /// 场景里的剧情拾取。第一次成功获得才显示「已获得」，之后只重读。
+    /// 场景里的剧情拾取。打开一次后消失，R 重置时回来。
     /// </summary>
     public class StoryPickup : MonoBehaviour, IOfficeInteractable
     {
         public StoryItemDefinition item;
+        bool consumed;
 
-        public string Prompt => "E 拾取";
+        public string Prompt => consumed ? "" : "E 拾取";
 
         public bool CanUse(OfficeSession current)
         {
-            return item != null && isActiveAndEnabled;
+            return item != null && isActiveAndEnabled && !consumed;
         }
 
         public void Use(OfficeSession current)
         {
-            StoryDirector director = StoryDirector.Active;
-            if (director == null || item == null)
+            if (consumed || item == null)
                 return;
-            director.PresentPickup(item);
+            StoryDirector director = StoryDirector.Active;
+            if (director == null || !director.PresentPickup(item))
+                return;
+            consumed = true;
+            SetVisible(false);
+        }
+
+        public void ResetProp()
+        {
+            consumed = false;
+            SetVisible(true);
+        }
+
+        void SetVisible(bool visible)
+        {
+            foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = visible;
+            Collider collider = GetComponent<Collider>();
+            if (collider != null)
+                collider.enabled = visible;
         }
     }
 }
