@@ -111,6 +111,8 @@ namespace StealthDemo
         public MotionState State => runtime.State;
         public MotionRuntime Runtime => runtime;
 
+        bool supportsDeathKind;
+
         void Awake()
         {
             player = GetComponentInParent<PrototypePlayerController>();
@@ -118,6 +120,9 @@ namespace StealthDemo
             viewCamera = player != null ? player.viewCamera : null;
 
             if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animator != null && animator.runtimeAnimatorController != null)
+                supportsDeathKind = System.Array.Exists(animator.parameters,
+                    p => p.name == "DeathKind" && p.type == AnimatorControllerParameterType.Int);
             if (visualRoot == null && animator != null) visualRoot = animator.transform;
 
             // 上一版可能把 speed 冻成 0 了，这里兜底恢复
@@ -369,8 +374,7 @@ namespace StealthDemo
 
             // 平滑起步/收尾，避免匀速旋转看起来像电风扇。
             // 根节点高度只做 0.04 秒过渡：0.12 秒会让人在起滚时离地 0.15m。
-            float e = t * t * (3f - 2f * t);
-            float angle = 360f * e;
+            float angle = player.IsVaulting ? 25f * t : 25f * Mathf.Sin(Mathf.PI * t);
             float blend = Mathf.Clamp01(t / 0.04f);
             float startY = rollStartRootY > 0.001f ? rollStartRootY : visualRootBasePos.y;
             float pivot = Mathf.Lerp(startY, rollPivotHeight, blend);
@@ -384,7 +388,7 @@ namespace StealthDemo
                 visualRoot.GetChild(i).localPosition = p;
             }
 
-            float signedAngle = sideways ? -angle * dir : angle;
+            float signedAngle = sideways ? -0.5f * angle * dir : angle;
             float lowest = ComputeLowestRotatedY(signedAngle, sideways);
             float desiredRootY = Mathf.Max(0.05f, -lowest + groundOffset);
             float rootY = Mathf.Lerp(startY, desiredRootY, blend);
@@ -597,7 +601,8 @@ namespace StealthDemo
             bool crouch = player != null && player.IsCrouching;
             bool moving = runtime.Speed > 0.2f;
             int kind = crouch ? (moving ? 3 : 2) : (moving ? 1 : 0);
-            animator.SetInteger("DeathKind", kind);
+            if (supportsDeathKind)
+                animator.SetInteger("DeathKind", kind);
             animator.SetBool("Crouch", crouch);
             animator.SetBool("Dead", true);
         }
