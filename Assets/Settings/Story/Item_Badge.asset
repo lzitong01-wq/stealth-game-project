@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9a6ff094b9ea8641ae6c8a46de39d57, type: 3}
+  m_Name: Item_Badge
+  m_EditorClassIdentifier: Assembly-CSharp:StealthPrototype:StoryItemDefinition
+  itemId: badge
+  title: "\u5DE5\u724C"
+  body: "\u2588\u2588\u516C\u53F8\n\u5DE5\u53F7\u3000\u2014\u2014\n2000\u5E742\u670829\u65E5\n\u884C\u653F\u5904"
+  meta: "\u8BC1\u4EF6"
+  image: {fileID: 0}
+  layout: 0

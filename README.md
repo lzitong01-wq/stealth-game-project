@@ -1,18 +1,21 @@
 # 潜行 Demo · Unity 版（敌人系统 + 玩家动作系统）
 
+👉 **点击进入第二页**：[道具系统架构设计（事件树 / 资源加载 / 对象池）](Docs/道具系统架构设计.md)
+
 > **本项目是合并版**：以 `office-enemy-test`（敌人系统，作者 30457）为基底，
 > 合入玩家动作系统（六态状态机 + 白模骨架驱动），并把程序化方块换成 `潜行游戏白膜` 的 FBX。
-> **敌人侧代码一行未改**，关卡、寻路、视野、噪声、验收标准全部沿用原样。
+> **敌人侧核心代码保留**：AI、视野、噪声、情报、攻击规则沿用；关卡几何、家具摆位、NavMesh 与玩家动作/验收在本合并版扩展。
 > 原版 README 内容完整保留在下方，合并部分见本节与附录。
 
 ## 合并说明
 
 | 模块 | 来源 | 改动 |
 |---|---|---|
-| 关卡 / 敌人 AI / 视野 / 噪声 / 情报 / 攻击 | 30457 `office-enemy-test` | **零改动** |
-| 移动 / 碰撞 / 蹲伏切换 / 翻越 / 死亡 | `PrototypePlayerController` | 仅加 `sprintSpeed`（Shift 真实加速）与 `movementLocked`（翻滚期间让出位移） |
-| 玩家姿态 | 本仓库 `PlayerMotion/`（六态状态机） | 新增 `PlayerMotionBridge` 接到 12 关节骨架 |
-| 场景白模 | `潜行游戏白膜` 的 6 个 FBX | 新增 `OfficeDressing`，17 个实例 |
+| 关卡 / 敌人 AI / 视野 / 噪声 / 情报 / 攻击 | 30457 `office-enemy-test` | 保留 AI/视野/噪声/情报/攻击规则；补齐关卡几何、家具摆位、NavMesh 重烘与玩家动作验收 |
+| 移动 / 碰撞 / 蹲伏切换 / 翻越 / 死亡 | `PrototypePlayerController` | 保留原有移动碰撞规则；新增 `sprintSpeed`、`movementLocked`、翻越前滚参数、`VaultRoll01` 与 `Heal` |
+| 玩家姿态 | 本仓库 `PlayerMotion/`（六态状态机） | 保留 `PlayerMotionBridge` 接 12 关节低模；Voxel 角色改由 `PlayerAnimatorBridge` 驱动 Animator |
+| 道具 / 技能系统 | 本仓库 `Items/`（对齐《策划案（梳理版）》） | 3 槽位道具栏、6 状态流转、对象池实体、受击红框、规则弹窗、QTE 脱身与电水陷阱联动 |
+| 场景白模 | `潜行游戏白膜` 的 6 个 FBX + material 分支的 s2/s3 家具 + 背景房间 | 新增 `OfficeDressing`，33 个实例（31 家具 + 1 背景房间 + 1 补墙） |
 
 **白模原则：只换皮不换骨。** 办公桌的原 Cube 只关渲染、保留 BoxCollider；
 其余实心道具（椅子/灯/绿植/饮水机/CRT）补了 BoxCollider 并放障碍层，
@@ -25,27 +28,58 @@
 | W A S D | 移动（相机相对，5.0 m/s），持续移动会发脚步声 |
 | 左 Ctrl | **切换**下蹲（2.5 m/s），蹲稳后移动不发声 |
 | 按住左 Shift | 疾跑 6.5 m/s，发疾跑声 |
-| **Space** | **翻滚**：贴高墙/高隔断时侧翻跨过去；空地时按输入方向前滚（1.4m / 0.58s）；蹲着滚完仍是蹲姿 |
-| E | 交互；蹲着面向「可翻越」矮柜台时翻越 |
+| **Space** | **翻滚**：贴高墙/高隔断时侧翻跨过去；空地时按输入方向前滚（2.8m / 0.7s）；蹲着滚完仍是蹲姿 |
+| E | 交互；蹲着面向「可翻越」矮柜台时前滚翻过去（越过柜台后再滚约 1m）。站到柜台旁会提示「Ctrl 蹲下后可翻越」 |
+| Q | 扔杂物：站/蹲投掷动画各一段，落地只响一次 `ThrowLanding`，听觉敌人去落点搜而不是继续追人 |
+| **1 / 2 / 3** | **切换道具槽位**（右下角 3 槽位极简道具栏高亮） |
+| **鼠标左键 / G** | **使用当前选中道具**（投掷 / 布置陷阱 / 强光 / 暗杀 / 精神舒缓贴 / 视野侦测） |
+| **F** | 被敌人确认发现且持有强光时，在慢动作 **QTE** 窗口内按下脱身并令敌人失能 |
 | R | 重开关卡 |
 | F1 | 收起/展开左上角调试面板 |
 
 **掩体分两级**：≥1.2m 的高掩体（隔断、饮水机、绿植）用站姿贴墙、单手扶墙；
 矮掩体（办公桌 0.9m、椅子 0.84m）不触发站姿——**蹲下去才是真的躲住**。
 
+## 道具系统
+
+> 详细事件树、资源配置与对象池设计见 [Docs/道具系统架构设计.md](Docs/道具系统架构设计.md)
+
+| 道具 ID | 名称 | 类型 | 效果与团队系统对接 |
+|---|---|---|---|
+| `bait` | 金属文具盒（诱饵） | 投掷类 | 抛物线飞行并检测墙体/敌人碰撞，落地触发 `StealthNoise.Emit(ThrowLanding)` |
+| `flash` | 应急强光手电 | 即时类 | 前方 6.5m 锥形遮挡检测 → `EnemyAgent.ApplyDisable(2.5s, true)`；支持 QTE 脱身 |
+| `talisman` | 工牌符咒 | 即时类 | 贴近敌人背后调用 `EnemyAgent.TryBackstab`（类型 2 可暗杀，类型 1 免疫） |
+| `san_patch` | 精神舒缓贴 | 消耗类 | 调用 `PrototypePlayerController.Heal`，消退屏幕边缘受击红框 |
+| `shock_trap` | 漏电插线板 | 布置类 | 落地为「已布置未使用」，敌人踏入触发麻痹；位于 `ElectricWaterZone` 内触发电水短路击杀 |
+| `vision_scanner` | 工位巡检卡 | 即时类 | 6 秒内透视场上敌人位置、距离与警戒状态 |
+
 ## 技术要点
 
-- 动作系统是 23 关节世界坐标 FK，敌人骨架是 12 关节层级 Transform，`PlayerMotionBridge` 做映射与角度缩放。实测蹲伏各关节四元数夹角误差 **0.00°**。
+- 原有低模动作系统仍是 23 关节世界坐标 FK，`PlayerMotionBridge` 把状态映射到 12 关节层级 Transform；接入 Voxel 角色后，玩家视觉改用 `PlayerAnimatorBridge` 驱动 Animator，位移/碰撞仍复用 `PrototypePlayerController`。
 - 步频按速度算（`步频 = 速度 / 每周期距离`），保证每步 0.89m（走）/ 1.39m（跑），不会滑冰。
-- 白模 FBX 的 `UnitScaleFactor` 标成 1（规范里是厘米）但顶点是米，导入必须 `globalScale = 100`，否则模型只有 8 毫米。
-- 翻滚位移由动作层算（1.4m/0.58s），通过 CharacterController 施加，撞墙会被挡住。
+- 13 段动画全部接入：移动/蹲伏/起身、Throw/CrouchThrow（Q 投掷）、Hit/CrouchHit（受击）、HitDeath/WalkDeath/CrouchHitDeath/CrouchDeath（按站/蹲 × 静止/移动分派）。
+- 翻滚/翻越没有专门动画，用「蹲姿 + 整周旋转」程序化补。这个 Voxel 模型的 `Renderer.bounds` 是 bind pose 保守包围盒，蹲姿时仍会报站姿高度，不能用来贴地：普通蹲伏/蹲走按 `CrouchAmount` 下移 `visualRoot` 0.15m；只有翻滚/翻越短动作期间用 `BakeMesh` 采样真实蒙皮顶点，计算旋转后的最低点。起滚基线包含蹲姿贴地补偿，根节点高度过渡 0.04s；翻滚开始清掉 Action/Hit 覆盖层。翻越的起跳弧线在前 18% 就抬到台面以上，末尾才降落，避免团身从柜台里穿过去。
+- 项目共 35 个 FBX：28 个进入场景依赖；7 个原蹲姿/起身片段 FBX 不直接挂进 Animator，而是由 `VoxelAnimatorBuilder` 读取并生成 `CorrectedStances/*.anim`，用于校正前后轴与贴地姿态，不是闲置资源。
+- 白模 FBX 混了两种单位标注：早期 `asset_chair/desk/lamp/plant/cooler` 顶点是米，导入用 `globalScale = 100`；s2/s3 家具与 `asset_crt` 顶点本来是厘米，用 `globalScale = 1`。`OfficeModelImporter` 按文件名分流，避免一刀切把垃圾桶做成 24 米高。
+- 翻滚位移由动作层算（2.8m/0.7s），通过 CharacterController 施加，撞墙会被挡住。
 
 ## 验收
 
 ```
-菜单 Tools/Stealth Prototype/Play Office Checks
-→ 29 步 59 条断言，结果写 office-check-result.txt
-当前：RESULT PASS（0 FAIL）
+两套验收都要 PASS：
+
+1. 菜单 Tools/Stealth Prototype/Play Office Checks
+   → 29 步 59 条断言，结果写 office-check-result.txt
+   → 当前：RESULT PASS（0 FAIL）
+
+2. 在 Play Mode 运行菜单 Tools/Stealth Prototype/Validate Voxel Pose Grounding
+   → 28 条真实蒙皮顶点/动画/资源断言，结果写 voxel-pose-check-result.txt
+   → 覆盖站立/蹲伏/蹲走四方向贴地、站/蹲翻滚、翻越穿插、Q 投掷与 13 段动画状态
+   → 当前：RESULT PASS（28 PASS / 0 FAIL）
+
+无人值守复跑（Unity 关闭时，batchmode 跑完自动退出，退出码 0=PASS/1=FAIL）：
+  Unity.exe -batchmode -nographics -projectPath <项目根> -executeMethod StealthPrototype.EditorTools.OfficePlaymodeValidator.PlayChecksBatch -logFile <日志路径>
+  Unity.exe -batchmode -nographics -projectPath <项目根> -executeMethod StealthDemo.EditorTools.VoxelPoseGroundingValidator.RunBatch -logFile <日志路径>
 ```
 
 ---
@@ -56,7 +90,7 @@
 
 敌人系统 Demo。本模块负责敌人AI、敌人库，以及玩家和敌人之间的声音、视野、命中通知。场景： `Assets/Scenes/EnemyTest_Office.unity`。
 
-**Unity 2022.3.17f1c1**。渲染使用内置管线、前向渲染（`ProjectSettings` 里 `m_RenderingPath` 为 Forward，包列表中没有 URP/HDRP）。输入使用旧版 Input Manager（`activeInputHandler: 0`），代码里是 `Input.GetKey`，没有启用新 Input System。色彩空间是 Gamma。
+**当前工程使用 Unity 2022.3.62f3c1**（原敌人系统 README 写的是 2022.3.17f1c1）。渲染使用内置管线、前向渲染（`ProjectSettings` 里 `m_RenderingPath` 为 Forward，包列表中没有 URP/HDRP）。输入使用旧版 Input Manager（`activeInputHandler: 0`），代码里是 `Input.GetKey`，没有启用新 Input System。色彩空间是 Gamma。
 
 打开步骤：
 场景生成菜单是 `Tools/Stealth Prototype/Build Office Scene`（`OfficeSceneBuilder`）。它会按敌人库重做整张行政处场景，手动改过的摆放会被覆盖。验收菜单是 `Tools/Stealth Prototype/Play Office Checks`（`OfficePlaymodeValidator`）。结果写在项目根目录 `office-check-result.txt`。
@@ -68,11 +102,11 @@
 | W A S D | 站立移动。持续移动会周期性发出脚步声，类型 1 能听见 |
 | 左 Ctrl | 切换下蹲。开始下蹲的那一下会发声；蹲稳后继续移动不发声 |
 | 按住左 Shift 并站立移动 | 疾跑到 6.5 m/s（合并动作系统后新增真实加速），同时发出疾跑声，类型 1 按疾跑处理 |
-| Space | 翻滚。贴高掩体侧翻跨过去；空地按输入方向前滚；蹲着滚完仍是蹲姿 |
+| Space | 翻滚。贴高掩体侧翻跨过去；空地按输入方向前滚 2.8m；蹲着滚完仍是蹲姿 |
 | E | 附近有交互时执行交互。蹲着贴住标了「可翻越」的矮柜台、面向它且落点合法时，提示变成「E 翻越」，这一下只翻越 |
 | R | 重开本关：满血、站起来、恢复操作，敌人离开追击和攻击 |
 
-翻越只认带 `VaultCover` 的物体。当前场景里是 `LowCounter`。高墙、门锁着的门不会提示翻越。按住 E 或连按也不会在一次翻越里再翻第二次。落地保持蹲姿。
+翻越只认带 `VaultCover` 的物体。当前场景里是 `LowCounter`。高墙、门锁着的门不会提示翻越。按住 E 或连按也不会在一次翻越里再翻第二次。翻越现在是用蹲姿前滚翻过柜台，越过台面后再向前滚约 1m，落地保持蹲姿。
 
 ## 二、两类敌人的行为与参数
 
@@ -212,6 +246,16 @@ Assets/
     StealthFollowCamera.cs               斜俯视镜头，跟着玩家移动
     StealthNameplate.cs                  头顶中文名牌，始终朝向摄像机
     StealthLayers.cs                     障碍、玩家、敌人使用的层号
+  Scripts/Items/
+    ItemTypes.cs                         6 种道具状态枚举、效果枚举与槽位运行时数据
+    ItemDefinition.cs                    单个道具 ScriptableObject 配置（与 EnemyProfile 同构）
+    ItemCatalog.cs                       道具库与 6 种策划案标准道具运行时兜底配置
+    ItemSignals.cs                       零 GC 值类型道具事件总线（与 StealthSignals 同构）
+    ItemEntityPool.cs                    投掷物、布置陷阱与波纹特效对象池
+    ItemEntity.cs                        抛物线防穿模碰撞、陷阱判定体积与电水联动
+    ItemPickupProp.cs                    实现 IOfficeInteractable 的场景可拾取道具
+    ItemSystemController.cs              3 槽位核心管理器、输入、慢动作 QTE 与视野侦测
+    ItemBarHud.cs                        右下角 3 槽道具栏、受击红框、规则弹窗与 QTE 条
   Editor/
     OfficeSceneBuilder.cs                按敌人库生成 EnemyTest_Office
     OfficePlaymodeValidator.cs           Play 验收，结果写入 office-check-result.txt
@@ -268,7 +312,7 @@ Assets/
 | 蹲稳取消未命中攻击 | 被追到攻击前摇后立刻蹲稳 | 血仍为 3，状态改为搜索 | 同上，「蹲稳后未命中的攻击被取消，血 3」 |
 | 蹲稳后离开 | 蹲着离开，哨卫即使贴近 | 不补刀，线索仍是最后声源 | 同上 |
 | 再次站立走动 | 蹲稳后再站起来走 | 重新听见并追击 | 同上，「状态 攻击前摇」 |
-| 翻越发声 | 蹲着贴矮柜台按 E | 只响一次，哨卫追向柜台 | 同上。落地 z=-1.10，保持蹲姿 |
+| 翻越发声 | 蹲着贴矮柜台按 E | 只响一次，哨卫追向柜台 | 同上。落地 z=-2.10，保持蹲姿 |
 | 类型 2 远处发现 | 柜台北侧站立 | 先警觉，连续看见约 3 秒后确认 | 同上 |
 | 柜台遮挡 | 同一位置改蹲 | 视线 Occluded，挡住物为 LowCounter | 同上 |
 | 情报 | T2-Main 确认时 | Side 搜索，Far 继续巡逻 | 同上 |

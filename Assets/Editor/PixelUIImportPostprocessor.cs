@@ -42,7 +42,7 @@ public class PixelUIImportPostprocessor : AssetPostprocessor
     {
         if (path.EndsWith("tag_narrator.png"))    return new Vector4(4,  3, 4,  4);
         if (path.EndsWith("panel_dialogue.png"))  return new Vector4(5, 12, 5, 14);
-        return Vector4.zero; // frame_corner_tl 是角块，不拉伸
+        return Vector4.zero;
     }
 
     /// <summary>重命名/移动资源后强制重导入，保证 border 设置不丢。</summary>

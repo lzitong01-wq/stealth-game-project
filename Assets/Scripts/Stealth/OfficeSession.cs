@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using StealthPrototype.Items;
 using UnityEngine;
 
 namespace StealthPrototype
@@ -8,14 +9,15 @@ namespace StealthPrototype
         public PrototypePlayerController player;
         public ElectricWaterZone water;
         public OfficeDoor branchDoor;
+        public ItemSystemController itemSystem;
         public bool flashEnabled = true;
         public float flashRange = 6.5f;
         public float flashDuration = 2.5f;
 
         public bool HasRecord { get; private set; }
         public bool Escaped { get; private set; }
-        public bool HasBait { get; private set; }
-        public bool HasTalisman { get; private set; }
+        public bool HasBait => itemSystem != null ? itemSystem.HasItem("bait") : legacyHasBait;
+        public bool HasTalisman => itemSystem != null ? itemSystem.HasItem("talisman") : legacyHasTalisman;
         public int HitCount { get; private set; }
         public string Objective { get; private set; } = "阅读公告，进入红色工作间，取得异常工位记录后撤离。";
         public string Subtitle { get; private set; } = "";
@@ -24,6 +26,8 @@ namespace StealthPrototype
         public float BannerUntil { get; private set; }
 
         bool corridorHeard;
+        bool legacyHasBait;
+        bool legacyHasTalisman;
 
         void OnEnable()
         {
@@ -41,7 +45,27 @@ namespace StealthPrototype
         {
             if (player == null)
                 player = FindObjectOfType<PrototypePlayerController>();
+            EnsureItemSystem();
             AttachFollowCamera();
+        }
+
+        void EnsureItemSystem()
+        {
+            if (itemSystem == null)
+                itemSystem = GetComponent<ItemSystemController>();
+            if (itemSystem == null)
+                itemSystem = FindObjectOfType<ItemSystemController>();
+            if (itemSystem == null)
+                itemSystem = gameObject.AddComponent<ItemSystemController>();
+
+            itemSystem.session = this;
+            if (itemSystem.player == null)
+                itemSystem.player = player;
+
+            ItemBarHud barHud = itemSystem.GetComponent<ItemBarHud>();
+            if (barHud == null)
+                barHud = itemSystem.gameObject.AddComponent<ItemBarHud>();
+            barHud.controller = itemSystem;
         }
 
         void Start()
@@ -102,8 +126,12 @@ namespace StealthPrototype
             BannerUntil = Time.time + 2.4f;
         }
 
+        public const float InteractRange = 1.85f;
+
         public void PressInteract()
         {
+            if (StoryDirector.BlocksWorldUse)
+                return;
             if (player == null || player.IsDead || player.IsVaulting)
                 return;
             if (player.TryBeginVault())
@@ -123,13 +151,23 @@ namespace StealthPrototype
 
         public void GiveBait()
         {
-            HasBait = true;
+            if (itemSystem != null)
+            {
+                itemSystem.PickupItem("bait", 1, true);
+                return;
+            }
+            legacyHasBait = true;
             Say("拿到投掷诱饵。按 G 扔出，敌人只会调查落点。", 3.5f);
         }
 
         public void GiveTalisman()
         {
-            HasTalisman = true;
+            if (itemSystem != null)
+            {
+                itemSystem.PickupItem("talisman", 1, true);
+                return;
+            }
+            legacyHasTalisman = true;
             Say("拿到符咒。贴在敌人背后按 E。", 3.5f);
         }
 
@@ -155,6 +193,13 @@ namespace StealthPrototype
 
         public void ThrowBait()
         {
+            if (itemSystem != null)
+            {
+                if (!itemSystem.UseById("bait"))
+                    Say("没有诱饵。支线房工作台可以拿。", 2f);
+                return;
+            }
+
             if (!HasBait || player == null)
             {
                 Say("没有诱饵。支线房工作台可以拿。", 2f);
@@ -167,7 +212,7 @@ namespace StealthPrototype
                 forward = Vector3.forward;
             forward.Normalize();
             Vector3 land = player.transform.position + forward * 4.2f;
-            HasBait = false;
+            legacyHasBait = false;
             StealthNoise.Emit(player.transform.position, StealthNoiseKind.ItemUse, true, this);
             StealthNoise.Emit(land, StealthNoiseKind.ThrowLanding, false, this);
             Say("诱饵落在前方约 4 米。", 2f);
@@ -178,6 +223,12 @@ namespace StealthPrototype
             if (!flashEnabled || player == null)
             {
                 Say("强光测试已关闭。", 2f);
+                return;
+            }
+
+            if (itemSystem != null && itemSystem.HasItem("flash"))
+            {
+                itemSystem.UseById("flash");
                 return;
             }
 
@@ -215,6 +266,12 @@ namespace StealthPrototype
 
         public void TryBackstabNearest()
         {
+            if (itemSystem != null && itemSystem.HasItem("talisman"))
+            {
+                itemSystem.UseById("talisman");
+                return;
+            }
+
             EnemyAgent best = null;
             float bestDistance = 2.2f;
             Vector3 from = player.transform.position;
@@ -237,36 +294,32 @@ namespace StealthPrototype
 
             bool ok = best.TryBackstab(this, HasTalisman, out string reason);
             if (ok)
-                HasTalisman = false;
+                legacyHasTalisman = false;
             Say(reason, 2f);
         }
 
-        void TryInteract()
+        public bool TalismanWouldConsumeInteract()
         {
-            if (HasTalisman)
+            if (!HasTalisman || player == null)
+                return false;
+            var enemies = EnemyRegistry.Copy();
+            for (int i = 0; i < enemies.Count; i++)
             {
-                EnemyAgent nearest = null;
-                float best = 1.7f;
-                var enemies = EnemyRegistry.Copy();
-                for (int i = 0; i < enemies.Count; i++)
-                {
-                    float distance = Vector3.Distance(player.transform.position, enemies[i].transform.position);
-                    if (distance < best)
-                    {
-                        best = distance;
-                        nearest = enemies[i];
-                    }
-                }
-
-                if (nearest != null && nearest.TryBackstab(this, true, out string reason))
-                {
-                    HasTalisman = false;
-                    Say(reason, 2f);
-                    return;
-                }
+                if (enemies[i] == null)
+                    continue;
+                if (Vector3.Distance(player.transform.position, enemies[i].transform.position) < 1.7f)
+                    return true;
             }
 
-            float bestDistance = 1.85f;
+            return false;
+        }
+
+        public IOfficeInteractable FindNearestInteractable()
+        {
+            if (player == null)
+                return null;
+
+            float bestDistance = InteractRange;
             IOfficeInteractable chosen = null;
             MonoBehaviour[] behaviours = FindObjectsOfType<MonoBehaviour>();
             for (int i = 0; i < behaviours.Length; i++)
@@ -283,6 +336,38 @@ namespace StealthPrototype
                 }
             }
 
+            return chosen;
+        }
+
+        void TryInteract()
+        {
+            if (HasTalisman)
+            {
+                if (itemSystem != null && itemSystem.UseById("talisman"))
+                    return;
+
+                EnemyAgent nearest = null;
+                float best = 1.7f;
+                var enemies = EnemyRegistry.Copy();
+                for (int i = 0; i < enemies.Count; i++)
+                {
+                    float distance = Vector3.Distance(player.transform.position, enemies[i].transform.position);
+                    if (distance < best)
+                    {
+                        best = distance;
+                        nearest = enemies[i];
+                    }
+                }
+
+                if (nearest != null && nearest.TryBackstab(this, true, out string reason))
+                {
+                    legacyHasTalisman = false;
+                    Say(reason, 2f);
+                    return;
+                }
+            }
+
+            IOfficeInteractable chosen = FindNearestInteractable();
             if (chosen == null)
             {
                 Say("附近没有可交互的东西。", 1.4f);
@@ -296,14 +381,16 @@ namespace StealthPrototype
         {
             HasRecord = false;
             Escaped = false;
-            HasBait = false;
-            HasTalisman = false;
+            legacyHasBait = false;
+            legacyHasTalisman = false;
             HitCount = 0;
             corridorHeard = false;
             Objective = "阅读公告，进入红色工作间，取得异常工位记录后撤离。";
             Banner = "";
             if (player != null)
                 player.ResetState();
+            if (itemSystem != null)
+                itemSystem.ResetInventory();
             AttachFollowCamera();
             if (water != null)
                 water.ResetZone();
@@ -317,6 +404,10 @@ namespace StealthPrototype
             for (int i = 0; i < props.Length; i++)
                 props[i].ResetProp();
 
+            ItemPickupProp[] pickups = FindObjectsOfType<ItemPickupProp>();
+            for (int i = 0; i < pickups.Length; i++)
+                pickups[i].ResetProp();
+
             var enemies = EnemyRegistry.Copy();
             for (int i = 0; i < enemies.Count; i++)
             {
@@ -324,6 +415,7 @@ namespace StealthPrototype
                     enemies[i].ResetState();
             }
 
+            StoryDirector.ResetActiveRun();
             Say("测试已重置。", 1.6f);
         }
     }
