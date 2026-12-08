@@ -1,0 +1,310 @@
+{
+  "character": "VoxelCharacter_MC",
+  "model": "Model/VoxelCharacter.fbx",
+  "texture": "Textures/VoxelCharacter_Albedo.png",
+  "material": "Materials/VoxelCharacter.mat",
+  "material_mode": "uv_atlas_baked_albedo",
+  "texture_import": {
+    "filterMode": "Point",
+    "mipmaps": false,
+    "sRGB": true
+  },
+  "atlas_swatches": [
+    {
+      "name": "vox_coat_dark",
+      "rgb": [
+        0.14,
+        0.14,
+        0.16
+      ]
+    },
+    {
+      "name": "vox_coat",
+      "rgb": [
+        0.28,
+        0.28,
+        0.32
+      ]
+    },
+    {
+      "name": "vox_tie",
+      "rgb": [
+        0.18,
+        0.18,
+        0.2
+      ]
+    },
+    {
+      "name": "vox_shirt",
+      "rgb": [
+        0.94,
+        0.94,
+        0.92
+      ]
+    },
+    {
+      "name": "vox_skin",
+      "rgb": [
+        0.94,
+        0.86,
+        0.8
+      ]
+    },
+    {
+      "name": "vox_skin_dark",
+      "rgb": [
+        0.58,
+        0.46,
+        0.42
+      ]
+    },
+    {
+      "name": "vox_hair",
+      "rgb": [
+        0.16,
+        0.14,
+        0.16
+      ]
+    },
+    {
+      "name": "vox_eye_iris",
+      "rgb": [
+        0.06,
+        0.06,
+        0.06
+      ]
+    },
+    {
+      "name": "vox_eye_white",
+      "rgb": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "vox_shoes",
+      "rgb": [
+        0.14,
+        0.14,
+        0.16
+      ]
+    },
+    {
+      "name": "vox_pants",
+      "rgb": [
+        0.34,
+        0.34,
+        0.38
+      ]
+    }
+  ],
+  "animator": "AnimatorStateMachine.json",
+  "mesh_stats": {
+    "Body": {
+      "faces": 166,
+      "verts": 204
+    },
+    "Head": {
+      "faces": 207,
+      "verts": 216
+    },
+    "LowerArm_L": {
+      "faces": 18,
+      "verts": 24
+    },
+    "LowerArm_R": {
+      "faces": 18,
+      "verts": 24
+    },
+    "LowerLeg_L": {
+      "faces": 49,
+      "verts": 58
+    },
+    "LowerLeg_R": {
+      "faces": 48,
+      "verts": 58
+    },
+    "UpperArm_L": {
+      "faces": 25,
+      "verts": 32
+    },
+    "UpperArm_R": {
+      "faces": 25,
+      "verts": 32
+    },
+    "UpperLeg_L": {
+      "faces": 31,
+      "verts": 40
+    },
+    "UpperLeg_R": {
+      "faces": 31,
+      "verts": 40
+    }
+  },
+  "animations": [
+    {
+      "clip_name": "Walk",
+      "file": "Animations/Walk.fbx",
+      "preview_video": "Videos/Walk.mp4",
+      "loop": true,
+      "frames": [
+        1,
+        32
+      ],
+      "duration_sec": 1.0333,
+      "description": "站立行走循环；四肢交替摆动，用于常态移动"
+    },
+    {
+      "clip_name": "Sprint",
+      "file": "Animations/Sprint.fbx",
+      "preview_video": "Videos/Sprint.mp4",
+      "loop": true,
+      "frames": [
+        1,
+        20
+      ],
+      "duration_sec": 0.6333,
+      "description": "疾走循环；步幅与摆臂更大，配合 Sprint 参数"
+    },
+    {
+      "clip_name": "Crouch",
+      "file": "Animations/Crouch.fbx",
+      "preview_video": "Videos/Crouch.mp4",
+      "loop": true,
+      "frames": [
+        1,
+        20
+      ],
+      "duration_sec": 0.6333,
+      "description": "下蹲待机循环；保持蹲姿微动，Speed≈0 时使用"
+    },
+    {
+      "clip_name": "CrouchWalk",
+      "file": "Animations/CrouchWalk.fbx",
+      "preview_video": "Videos/CrouchWalk.mp4",
+      "loop": true,
+      "frames": [
+        1,
+        32
+      ],
+      "duration_sec": 1.0333,
+      "description": "下蹲行走循环；蹲姿下移动"
+    },
+    {
+      "clip_name": "StandUp",
+      "file": "Animations/StandUp.fbx",
+      "preview_video": "Videos/StandUp.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        28
+      ],
+      "duration_sec": 0.9,
+      "description": "从下蹲起身（一次性）；离开蹲姿后过渡回站立"
+    },
+    {
+      "clip_name": "Throw",
+      "file": "Animations/Throw.fbx",
+      "preview_video": "Videos/Throw.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        28
+      ],
+      "duration_sec": 0.9,
+      "description": "站立投掷（一次性）；上半身发力，播完回 Idle/Walk"
+    },
+    {
+      "clip_name": "CrouchThrow",
+      "file": "Animations/CrouchThrow.fbx",
+      "preview_video": "Videos/CrouchThrow.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        32
+      ],
+      "duration_sec": 1.0333,
+      "description": "下蹲投掷（一次性）；蹲姿下投掷"
+    },
+    {
+      "clip_name": "Hit",
+      "file": "Animations/Hit.fbx",
+      "preview_video": "Videos/Hit.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        24
+      ],
+      "duration_sec": 0.7667,
+      "description": "站立受击（一次性）；短促后仰/晃动，播完回原态"
+    },
+    {
+      "clip_name": "CrouchHit",
+      "file": "Animations/CrouchHit.fbx",
+      "preview_video": "Videos/CrouchHit.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        24
+      ],
+      "duration_sec": 0.7667,
+      "description": "下蹲受击（一次性）；蹲姿下受击反应"
+    },
+    {
+      "clip_name": "HitDeath",
+      "file": "Animations/HitDeath.fbx",
+      "preview_video": "Videos/HitDeath.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        36
+      ],
+      "duration_sec": 1.1667,
+      "description": "站立受击死亡（一次性）；倒地后双臂水平伸展、与地面平行，保持末帧"
+    },
+    {
+      "clip_name": "CrouchHitDeath",
+      "file": "Animations/CrouchHitDeath.fbx",
+      "preview_video": "Videos/CrouchHitDeath.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        36
+      ],
+      "duration_sec": 1.1667,
+      "description": "下蹲受击死亡（一次性）；倒地后双臂水平伸展、与地面平行，保持末帧"
+    },
+    {
+      "clip_name": "WalkDeath",
+      "file": "Animations/WalkDeath.fbx",
+      "preview_video": "Videos/WalkDeath.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        48
+      ],
+      "duration_sec": 1.5667,
+      "description": "行走中死亡（一次性）；由行走姿态倒地，末姿双臂与地面平行"
+    },
+    {
+      "clip_name": "CrouchDeath",
+      "file": "Animations/CrouchDeath.fbx",
+      "preview_video": "Videos/CrouchDeath.mp4",
+      "loop": false,
+      "frames": [
+        1,
+        36
+      ],
+      "duration_sec": 1.1667,
+      "description": "下蹲死亡（一次性）；由蹲姿倒地，末姿双臂与地面平行"
+    }
+  ],
+  "docs": {
+    "animations": "Docs/Animations.md",
+    "animator": "Docs/AnimatorSetup.md",
+    "material": "Docs/MaterialSetup.md",
+    "readme": "README.md"
+  },
+  "videos_dir": "Videos"
+}

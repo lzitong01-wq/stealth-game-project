@@ -1,0 +1,439 @@
+{
+  "output": "D:\\Blender作品\\mcp\\UnityExport",
+  "bake_size": 2048,
+  "ok": 13,
+  "total": 13,
+  "results": [
+    {
+      "file": "cabinet_a_gray",
+      "ok": true,
+      "fbx_bytes": 689996,
+      "png_bytes": 157320,
+      "topo": [
+        {
+          "cabinet_a_gray": {
+            "before": {
+              "faces": 33480,
+              "tris": 33480,
+              "quads": 0
+            },
+            "after": {
+              "faces": 16740,
+              "tris": 0,
+              "quads": 16740
+            }
+          }
+        }
+      ],
+      "validate": {
+        "cabinet_a_gray": {
+          "faces": 16740,
+          "verts": 16742,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 8948
+        }
+      }
+    },
+    {
+      "file": "cabinet_a_wood",
+      "ok": true,
+      "fbx_bytes": 690540,
+      "png_bytes": 156333,
+      "topo": [
+        {
+          "cabinet_a_wood": {
+            "before": {
+              "faces": 33480,
+              "tris": 33480,
+              "quads": 0
+            },
+            "after": {
+              "faces": 16740,
+              "tris": 0,
+              "quads": 16740
+            }
+          }
+        }
+      ],
+      "validate": {
+        "cabinet_a_wood": {
+          "faces": 16740,
+          "verts": 16742,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 8948
+        }
+      }
+    },
+    {
+      "file": "cabinet_b_gray",
+      "ok": true,
+      "fbx_bytes": 332492,
+      "png_bytes": 124669,
+      "topo": [
+        {
+          "cabinet_b_gray": {
+            "before": {
+              "faces": 17968,
+              "tris": 17968,
+              "quads": 0
+            },
+            "after": {
+              "faces": 8984,
+              "tris": 0,
+              "quads": 8984
+            }
+          }
+        }
+      ],
+      "validate": {
+        "cabinet_b_gray": {
+          "faces": 8984,
+          "verts": 8986,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 7616
+        }
+      }
+    },
+    {
+      "file": "cabinet_b_wood",
+      "ok": true,
+      "fbx_bytes": 332540,
+      "png_bytes": 128338,
+      "topo": [
+        {
+          "cabinet_b_wood": {
+            "before": {
+              "faces": 17968,
+              "tris": 17968,
+              "quads": 0
+            },
+            "after": {
+              "faces": 8984,
+              "tris": 0,
+              "quads": 8984
+            }
+          }
+        }
+      ],
+      "validate": {
+        "cabinet_b_wood": {
+          "faces": 8984,
+          "verts": 8986,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 7616
+        }
+      }
+    },
+    {
+      "file": "coffee_machine",
+      "ok": true,
+      "fbx_bytes": 190924,
+      "png_bytes": 119535,
+      "topo": [
+        {
+          "coffee_machine": {
+            "before": {
+              "faces": 7800,
+              "tris": 7800,
+              "quads": 0
+            },
+            "after": {
+              "faces": 3900,
+              "tris": 0,
+              "quads": 3900
+            }
+          }
+        }
+      ],
+      "validate": {
+        "coffee_machine": {
+          "faces": 3900,
+          "verts": 3902,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 1756
+        }
+      }
+    },
+    {
+      "file": "coffee_machine_counter",
+      "ok": true,
+      "fbx_bytes": 160508,
+      "png_bytes": 104612,
+      "topo": [
+        {
+          "coffee_machine_counter": {
+            "before": {
+              "faces": 7532,
+              "tris": 7532,
+              "quads": 0
+            },
+            "after": {
+              "faces": 3766,
+              "tris": 0,
+              "quads": 3766
+            }
+          }
+        }
+      ],
+      "validate": {
+        "coffee_machine_counter": {
+          "faces": 3766,
+          "verts": 3766,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 2315
+        }
+      }
+    },
+    {
+      "file": "copier",
+      "ok": true,
+      "fbx_bytes": 196684,
+      "png_bytes": 146498,
+      "topo": [
+        {
+          "copier": {
+            "before": {
+              "faces": 8708,
+              "tris": 8708,
+              "quads": 0
+            },
+            "after": {
+              "faces": 4354,
+              "tris": 0,
+              "quads": 4354
+            }
+          }
+        }
+      ],
+      "validate": {
+        "copier": {
+          "faces": 4354,
+          "verts": 4356,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 3296
+        }
+      }
+    },
+    {
+      "file": "counter",
+      "ok": true,
+      "fbx_bytes": 514668,
+      "png_bytes": 134043,
+      "topo": [
+        {
+          "counter": {
+            "before": {
+              "faces": 26396,
+              "tris": 26396,
+              "quads": 0
+            },
+            "after": {
+              "faces": 13198,
+              "tris": 0,
+              "quads": 13198
+            }
+          }
+        }
+      ],
+      "validate": {
+        "counter": {
+          "faces": 13198,
+          "verts": 13200,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 9091
+        }
+      }
+    },
+    {
+      "file": "sofa",
+      "ok": true,
+      "fbx_bytes": 363804,
+      "png_bytes": 104866,
+      "topo": [
+        {
+          "sofa": {
+            "before": {
+              "faces": 18324,
+              "tris": 18324,
+              "quads": 0
+            },
+            "after": {
+              "faces": 9162,
+              "tris": 0,
+              "quads": 9162
+            }
+          }
+        }
+      ],
+      "validate": {
+        "sofa": {
+          "faces": 9162,
+          "verts": 9160,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 7282
+        }
+      }
+    },
+    {
+      "file": "sofa_leather",
+      "ok": true,
+      "fbx_bytes": 364236,
+      "png_bytes": 110495,
+      "topo": [
+        {
+          "sofa_leather": {
+            "before": {
+              "faces": 18324,
+              "tris": 18324,
+              "quads": 0
+            },
+            "after": {
+              "faces": 9162,
+              "tris": 0,
+              "quads": 9162
+            }
+          }
+        }
+      ],
+      "validate": {
+        "sofa_leather": {
+          "faces": 9162,
+          "verts": 9160,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 7242
+        }
+      }
+    },
+    {
+      "file": "sofa_soft",
+      "ok": true,
+      "fbx_bytes": 432268,
+      "png_bytes": 120627,
+      "topo": [
+        {
+          "sofa_soft": {
+            "before": {
+              "faces": 22224,
+              "tris": 22224,
+              "quads": 0
+            },
+            "after": {
+              "faces": 11112,
+              "tris": 0,
+              "quads": 11112
+            }
+          }
+        }
+      ],
+      "validate": {
+        "sofa_soft": {
+          "faces": 11112,
+          "verts": 11108,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 9219
+        }
+      }
+    },
+    {
+      "file": "table_conference",
+      "ok": true,
+      "fbx_bytes": 950908,
+      "png_bytes": 249222,
+      "topo": [
+        {
+          "table_conference": {
+            "before": {
+              "faces": 48772,
+              "tris": 48772,
+              "quads": 0
+            },
+            "after": {
+              "faces": 24386,
+              "tris": 0,
+              "quads": 24386
+            }
+          }
+        }
+      ],
+      "validate": {
+        "table_conference": {
+          "faces": 24386,
+          "verts": 24388,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 5877
+        }
+      }
+    },
+    {
+      "file": "table_small",
+      "ok": true,
+      "fbx_bytes": 320924,
+      "png_bytes": 175501,
+      "topo": [
+        {
+          "table_small": {
+            "before": {
+              "faces": 14608,
+              "tris": 14608,
+              "quads": 0
+            },
+            "after": {
+              "faces": 7304,
+              "tris": 0,
+              "quads": 7304
+            }
+          }
+        }
+      ],
+      "validate": {
+        "table_small": {
+          "faces": 7304,
+          "verts": 7300,
+          "zero_area_faces": 0,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "near_zero_uv_tris_est": 1624
+        }
+      }
+    }
+  ],
+  "fbx_zip": "D:\\Blender作品\\mcp\\UnityExport\\FBX.zip",
+  "textures_zip": "D:\\Blender作品\\mcp\\UnityExport\\Textures.zip"
+}
