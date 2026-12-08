@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MotionDebug.unity
     guid: af63ad088a6c32d43ae0a6d29b8dffea
+  - enabled: 1
+    path: Assets/Scenes/Level1Team.unity
+    guid: 2636c88b7b19a614dbb431b0bde47d9b
   m_configObjects: {}

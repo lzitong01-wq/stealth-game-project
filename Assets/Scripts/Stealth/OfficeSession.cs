@@ -328,7 +328,10 @@ namespace StealthPrototype
                     continue;
                 if (!interactable.CanUse(this))
                     continue;
-                float distance = Vector3.Distance(player.transform.position, behaviours[i].transform.position);
+                Vector3 origin = player.transform.position;
+                if (behaviours[i] is OfficeProp prop && prop.kind == OfficeProp.Kind.Key)
+                    origin.y += player.IsCrouching ? player.crouchHeight * 0.75f : player.standHeight * 0.75f;
+                float distance = Vector3.Distance(origin, behaviours[i].transform.position);
                 if (distance < bestDistance)
                 {
                     bestDistance = distance;
@@ -341,7 +344,7 @@ namespace StealthPrototype
 
         void TryInteract()
         {
-            if (HasTalisman)
+            if (TalismanWouldConsumeInteract())
             {
                 if (itemSystem != null && itemSystem.UseById("talisman"))
                     return;
