@@ -28,6 +28,49 @@ namespace StealthPrototype
             EnsureOcclusionFade();
         }
 
+        public void ApplyProfile(StealthCameraProfile profile)
+        {
+            if (profile == null)
+                return;
+            ApplySettings(
+                profile.distance,
+                profile.pitch,
+                profile.yaw,
+                profile.lookHeight,
+                profile.orthographicSize,
+                profile.followSharpness,
+                profile.forceOrthographic);
+        }
+
+        public void ApplySettings(
+            float nextDistance,
+            float nextPitch,
+            float nextYaw,
+            float nextLookHeight,
+            float nextOrthoSize,
+            float nextSharpness,
+            bool forceOrthographic)
+        {
+            distance = nextDistance;
+            pitch = nextPitch;
+            yaw = nextYaw;
+            lookHeight = nextLookHeight;
+            orthographicSize = nextOrthoSize;
+            followSharpness = nextSharpness;
+
+            if (view == null)
+                view = GetComponent<Camera>();
+            if (view != null)
+            {
+                if (forceOrthographic)
+                    view.orthographic = true;
+                if (view.orthographic)
+                    view.orthographicSize = orthographicSize;
+            }
+
+            placed = false;
+        }
+
         void LateUpdate()
         {
             if (target == null)

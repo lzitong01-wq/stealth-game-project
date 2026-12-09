@@ -80,6 +80,10 @@ namespace StealthPrototype.Items
             if (story != null)
                 return story.CanUse(null);
 
+            StoryNpc npc = GetComponent<StoryNpc>();
+            if (npc != null)
+                return npc.CanUse(null);
+
             // 门：未打开时接近高亮（白边）
             OfficeDoor door = GetComponent<OfficeDoor>();
             if (door != null)
