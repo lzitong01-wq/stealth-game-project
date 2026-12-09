@@ -105,6 +105,11 @@ namespace StealthPrototype.Items
             pool = new ItemEntityPool(poolRoot);
 
             ApplyStartingLoadout();
+
+            ItemRangePreview preview = GetComponent<ItemRangePreview>();
+            if (preview == null)
+                preview = gameObject.AddComponent<ItemRangePreview>();
+            preview.controller = this;
         }
 
         void OnEnable()
