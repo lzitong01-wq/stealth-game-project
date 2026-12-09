@@ -200,8 +200,9 @@ public static class Level2Configurator
             // 避免连带缩放 CapsuleCollider / NavMeshAgent 半径导致寻路异常。
         }
 
-        // 家具/墙体碰撞体统一设为 Obstacle 层（关卡一同款）：
-        // 否则视觉敌人的遮挡判定、投掷道具的障碍检测都会"看穿"家具造成穿模。
+        // 修复穿模：所有家具 FBX 的 addColliders=0，实例本身没有碰撞体，
+        // 玩家/敌人能直接穿过机柜桌椅。先补碰撞体，再统一设 Obstacle 层。
+        EnsureFurnitureColliders();
         AssignObstacleLayer();
 
         // 道具
@@ -220,6 +221,10 @@ public static class Level2Configurator
             prop.quantity = 1;
             prop.promptLabel = it.prompt;
             prop.showRulePopupOnFirstPickup = false;
+
+            // 常驻视觉标记：道具模型本身很小(0.3m)，俯视镜头下几乎看不见。
+            // 加一个发光底座+悬浮方块，玩家远远就能发现"这里能拾取"；拾取后随子 Renderer 一起隐藏。
+            AddPickupBeacon(go.transform, ItemColor(it.itemId));
         }
 
         // 玩家视觉层缩放到 1.72m（关卡一 RegistrationScale 口径）
@@ -437,6 +442,55 @@ public static class Level2Configurator
         return go;
     }
 
+    /// <summary>道具按类型的醒目颜色。</summary>
+    static Color ItemColor(string itemId)
+    {
+        switch (itemId)
+        {
+            case "talisman": return new Color(1f, 0.82f, 0.2f);   // U盘 金
+            case "bait": return new Color(0.3f, 0.6f, 1f);         // 水杯 蓝
+            case "san_patch": return new Color(0.3f, 1f, 0.5f);    // 镇静剂 绿
+            case "vision_scanner": return new Color(0.9f, 0.9f, 0.95f); // 纸条 白
+            case "flash": return new Color(1f, 0.45f, 0.15f);      // 复核章 橙
+            default: return new Color(1f, 1f, 1f);
+        }
+    }
+
+    /// <summary>给道具加常驻发光标记：地面底座圆环 + 悬浮发光方块（不参与碰撞，拾取后随子物体隐藏）。</summary>
+    static void AddPickupBeacon(Transform parent, Color color)
+    {
+        var mat = new Material(Shader.Find("Unlit/Color"));
+        mat.color = color;
+        // 道具父物体被 FitSize 缩放过（fbx 可能 100x），标记必须用世界尺寸 = 局部尺寸/父缩放，
+        // 否则会被放大成几十米的巨块。
+        Vector3 ps = parent.lossyScale;
+        float invX = Mathf.Approximately(ps.x, 0f) ? 1f : 1f / ps.x;
+        float invY = Mathf.Approximately(ps.y, 0f) ? 1f : 1f / ps.y;
+        float invZ = Mathf.Approximately(ps.z, 0f) ? 1f : 1f / ps.z;
+
+        // 悬浮发光方块（在道具模型上方，最醒目），用 SetParent(worldPositionStays=true) 后设世界缩放
+        var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        cube.name = "拾取标记";
+        cube.transform.SetParent(parent, true);
+        cube.transform.position = parent.position + Vector3.up * 0.95f;
+        cube.transform.rotation = Quaternion.identity;
+        cube.transform.localScale = new Vector3(0.42f * invX, 0.42f * invY, 0.42f * invZ);
+        var col = cube.GetComponent<Collider>();
+        if (col != null) Object.DestroyImmediate(col);
+        cube.GetComponent<Renderer>().sharedMaterial = mat;
+
+        // 地面底座圆环（扁圆柱）
+        var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        ring.name = "拾取底座";
+        ring.transform.SetParent(parent, true);
+        ring.transform.position = parent.position - Vector3.up * 0.35f;
+        ring.transform.rotation = Quaternion.identity;
+        ring.transform.localScale = new Vector3(0.7f * invX, 0.04f * invY, 0.7f * invZ);
+        var col2 = ring.GetComponent<Collider>();
+        if (col2 != null) Object.DestroyImmediate(col2);
+        ring.GetComponent<Renderer>().sharedMaterial = mat;
+    }
+
     /// <summary>把路径点贴到真实地面高度再加少量抬高（避免电缆埋地下）。</summary>
     static Vector3 Grounded(Vector3 p)
     {
@@ -461,24 +515,67 @@ public static class Level2Configurator
         int obstacle = LayerMask.NameToLayer(StealthLayers.Obstacle);
         if (obstacle < 0) { Debug.LogWarning("[L2Cfg] no Obstacle layer"); return; }
         int n = 0;
-        // 只处理关卡静态根：ArenaRoot/Corridor/LastRoom/Level 及其子物体，与房间 prefab 实例
-        var roots = new[] { "ArenaRoot", "Corridor", "Corridor (1)", "LastRoom", "Level" };
-        foreach (var rootName in roots)
+        // 遍历场景所有非 trigger 碰撞体：含 5 个关卡根、独立机柜/家具实例、房间模板。
+        // 跳过地面（导航烘焙用）、角色、道具、交互物。
+        foreach (var c in Object.FindObjectsOfType<Collider>(true))
         {
-            var root = GameObject.Find(rootName);
-            if (root == null) continue;
-            foreach (var c in root.GetComponentsInChildren<Collider>(true))
-            {
-                if (c.isTrigger) continue;
-                // 跳过角色相关碰撞体
-                if (c.GetComponentInParent<EnemyAgent>() != null
-                    || c.GetComponentInParent<PrototypePlayerController>() != null
-                    || c.GetComponentInParent<ItemPickupProp>() != null) continue;
-                c.gameObject.layer = obstacle;
-                n++;
-            }
+            if (c.isTrigger) continue;
+            var go = c.gameObject;
+            // 角色 / 道具 / 交互流程物：跳过
+            if (c.GetComponentInParent<EnemyAgent>() != null
+                || c.GetComponentInParent<PrototypePlayerController>() != null
+                || c.GetComponentInParent<ItemPickupProp>() != null
+                || c.GetComponentInParent<OfficeSession>() != null) continue;
+            if (go.name.StartsWith("L2_Flow") || go.transform.root.name.StartsWith("L2_Flow")) continue;
+            // 地面保留默认层（NavMeshSurface 按碰撞体收集，且地面不需要遮挡判定）
+            if (go.name.StartsWith("Ground")) continue;
+            go.layer = obstacle;
+            n++;
         }
         Debug.Log("[L2Cfg] obstacle colliders set=" + n);
+    }
+
+    /// <summary>
+    /// 家具 FBX 导入时 addColliders=0，实例没有碰撞体 → 玩家/敌人穿过机柜桌椅。
+    /// 给场景中"有 Renderer 但整棵树无非-trigger Collider"的静态家具补一个贴合 BoxCollider。
+    /// 地面/角色/道具/交互物已有碰撞体或需保持无碰撞，均跳过。
+    /// </summary>
+    static void EnsureFurnitureColliders()
+    {
+        int added = 0;
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            // 跳过动态/功能对象
+            if (root.name.StartsWith("L2_") || root.name == "Session"
+                || root.GetComponent<EnemyAgent>() != null
+                || root.GetComponent<PrototypePlayerController>() != null
+                || root.GetComponent<OfficeSession>() != null) continue;
+
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            if (renderers == null || renderers.Length == 0) continue;
+
+            // 已有非 trigger 碰撞体则跳过（地面、房间模板等）
+            bool hasCollider = false;
+            foreach (var c in root.GetComponentsInChildren<Collider>(true))
+                if (!c.isTrigger) { hasCollider = true; break; }
+            if (hasCollider) continue;
+
+            // 计算整体包围盒（转 local 给 BoxCollider）
+            Bounds b = renderers[0].bounds;
+            foreach (var r in renderers) b.Encapsulate(r.bounds);
+            if (b.size.x < 0.05f || b.size.y < 0.05f || b.size.z < 0.05f) continue;
+
+            var box = root.AddComponent<BoxCollider>();
+            box.center = root.transform.InverseTransformPoint(b.center);
+            box.size = new Vector3(
+                b.size.x / Mathf.Max(0.001f, Mathf.Abs(root.transform.lossyScale.x)),
+                b.size.y / Mathf.Max(0.001f, Mathf.Abs(root.transform.lossyScale.y)),
+                b.size.z / Mathf.Max(0.001f, Mathf.Abs(root.transform.lossyScale.z)));
+            root.layer = LayerMask.NameToLayer(StealthLayers.Obstacle); // 立即设层，遮挡判定生效
+            added++;
+        }
+        Debug.Log("[L2Cfg] furniture colliders added=" + added);
     }
 
     /// <summary>把视觉层缩放到指定身高（取所有启用 Renderer 的合并 bounds）。</summary>
