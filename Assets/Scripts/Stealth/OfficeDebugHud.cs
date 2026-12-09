@@ -25,12 +25,21 @@ namespace StealthPrototype
                 return;
             Ensure();
             string vault = session.player != null ? session.player.VaultPrompt : "";
+            string interact = "";
+            if (string.IsNullOrEmpty(vault) && session.player != null && !session.player.IsDead && !session.player.IsVaulting)
+            {
+                var nearest = session.FindNearestInteractable();
+                if (nearest != null && !string.IsNullOrEmpty(nearest.Prompt))
+                    interact = OfficeSession.FormatInteractPrompt(nearest);
+            }
+
+            string actionPrompt = !string.IsNullOrEmpty(vault) ? vault : interact;
             if (!visible)
             {
                 if (GUI.Button(new Rect(12f, 8f, 92f, 28f), "展开调试", button))
                     visible = true;
                 DrawSubtitle(620f);
-                DrawVaultPrompt(vault);
+                DrawVaultPrompt(actionPrompt);
                 return;
             }
 
@@ -47,9 +56,9 @@ namespace StealthPrototype
             GUILayout.Label("记录 " + (session.HasRecord ? "已取得" : "未取得")
                 + health
                 + "    受击 " + session.HitCount, body);
-            GUILayout.Label(string.IsNullOrEmpty(vault)
+            GUILayout.Label(string.IsNullOrEmpty(actionPrompt)
                 ? "E 交互  Ctrl 蹲下  Space 翻滚  1/2/3 选道具  左键/G 用道具  Q 扔杂物  Shift 疾跑  R 重置"
-                : vault, body);
+                : actionPrompt, body);
             if (GUILayout.Button("伤害听觉敌人 T1-Vent", button))
                 EnemyRegistry.Damage("T1-Vent", 1f, this);
             if (GUILayout.Button("伤害巡逻员甲 T2-Main", button))
@@ -79,7 +88,7 @@ namespace StealthPrototype
 
             GUILayout.EndArea();
             DrawSubtitle(480f);
-            DrawVaultPrompt(vault);
+            DrawVaultPrompt(actionPrompt);
         }
 
         void DrawVaultPrompt(string vault)

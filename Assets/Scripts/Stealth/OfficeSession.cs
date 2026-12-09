@@ -16,6 +16,7 @@ namespace StealthPrototype
 
         public bool HasRecord { get; private set; }
         public bool Escaped { get; private set; }
+        public bool HasKey { get; private set; }
         public bool HasBait => itemSystem != null ? itemSystem.HasItem("bait") : legacyHasBait;
         public bool HasTalisman => itemSystem != null ? itemSystem.HasItem("talisman") : legacyHasTalisman;
         public int HitCount { get; private set; }
@@ -87,8 +88,20 @@ namespace StealthPrototype
             StealthFollowCamera follow = view.GetComponent<StealthFollowCamera>();
             if (follow == null)
                 follow = view.gameObject.AddComponent<StealthFollowCamera>();
+
+            // 本场景相机配置（有则覆盖默认/预制参数）
+            StealthCameraSceneSettings sceneCam = StealthCameraSceneSettings.FindInScene();
+            if (sceneCam != null)
+                sceneCam.ApplyTo(follow);
+
             follow.target = player.transform;
             follow.Snap();
+
+            CameraOcclusionFade fade = view.GetComponent<CameraOcclusionFade>();
+            if (fade == null)
+                fade = view.gameObject.AddComponent<CameraOcclusionFade>();
+            fade.target = player.transform;
+            fade.lookHeight = follow.lookHeight;
         }
 
         void Update()
@@ -127,6 +140,8 @@ namespace StealthPrototype
         }
 
         public const float InteractRange = 1.85f;
+        /// <summary>NPC 对话交互距离（比普通道具更远）。</summary>
+        public const float NpcInteractRange = 3.5f;
 
         public void PressInteract()
         {
@@ -176,6 +191,25 @@ namespace StealthPrototype
             HasRecord = true;
             Objective = "返回支线房旁出口。";
             Say("拿到异常工位记录。", 3f);
+        }
+
+        public void GiveKey()
+        {
+            HasKey = true;
+            Say("拿到门禁卡。", 2f);
+        }
+
+        /// <summary>交互提示：缺卡等状态不加 E 前缀。</summary>
+        public static string FormatInteractPrompt(IOfficeInteractable item)
+        {
+            if (item == null)
+                return "";
+            string prompt = item.Prompt;
+            if (string.IsNullOrEmpty(prompt))
+                return "";
+            if (prompt.StartsWith("缺少", System.StringComparison.Ordinal))
+                return prompt;
+            return "E  " + prompt;
         }
 
         public void TryExit()
@@ -319,7 +353,7 @@ namespace StealthPrototype
             if (player == null)
                 return null;
 
-            float bestDistance = InteractRange;
+            float bestDistance = float.MaxValue;
             IOfficeInteractable chosen = null;
             MonoBehaviour[] behaviours = FindObjectsOfType<MonoBehaviour>();
             for (int i = 0; i < behaviours.Length; i++)
@@ -328,10 +362,11 @@ namespace StealthPrototype
                     continue;
                 if (!interactable.CanUse(this))
                     continue;
-                Vector3 origin = player.transform.position;
-                if (behaviours[i] is OfficeProp prop && prop.kind == OfficeProp.Kind.Key)
-                    origin.y += player.IsCrouching ? player.crouchHeight * 0.75f : player.standHeight * 0.75f;
-                float distance = Vector3.Distance(origin, behaviours[i].transform.position);
+
+                float maxRange = behaviours[i] is StoryNpc ? NpcInteractRange : InteractRange;
+                float distance = InteractDistance(player.transform.position, behaviours[i]);
+                if (distance > maxRange)
+                    continue;
                 if (distance < bestDistance)
                 {
                     bestDistance = distance;
@@ -340,6 +375,31 @@ namespace StealthPrototype
             }
 
             return chosen;
+        }
+
+        /// <summary>
+        /// 交互距离：优先到碰撞体最近点（含子物体；门枢在 1.9m 高时按中心点会永远够不着）。
+        /// 无碰撞体时用水平距离，避免 Y 抬高误判。
+        /// </summary>
+        public static float InteractDistance(Vector3 playerPos, Component target)
+        {
+            if (target == null)
+                return float.MaxValue;
+
+            Collider col = target.GetComponent<Collider>();
+            if (col == null || !col.enabled)
+                col = target.GetComponentInChildren<Collider>();
+            if (col != null && col.enabled)
+            {
+                Vector3 closest = col.ClosestPoint(playerPos);
+                return Vector3.Distance(playerPos, closest);
+            }
+
+            Vector3 a = playerPos;
+            Vector3 b = target.transform.position;
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
         }
 
         void TryInteract()
@@ -384,6 +444,7 @@ namespace StealthPrototype
         {
             HasRecord = false;
             Escaped = false;
+            HasKey = false;
             legacyHasBait = false;
             legacyHasTalisman = false;
             HitCount = 0;

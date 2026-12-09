@@ -1,0 +1,6 @@
+<linker>
+  <assembly fullname="Zaohua.Platform">
+    <type fullname="Zaohua.Platform.ZaohuaRuntime" preserve="all" />
+    <type fullname="Zaohua.Platform.ZaohuaUser" preserve="all" />
+  </assembly>
+</linker>

@@ -101,6 +101,9 @@ MonoBehaviour:
       m_Calls: []
   body: {fileID: 0}
   visionMarker: {fileID: 0}
+  spawnPosition: {x: 0, y: 0, z: 0}
+  spawnRotation: {x: 0, y: 0, z: 0, w: 1}
+  spawnSaved: 1
 --- !u!114 &7600628406299461074
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -186,14 +189,42 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   animator: {fileID: 3879305286578346218}
-  player: {fileID: 5060824772126209397}
   visualRoot: {fileID: 7148940277631271568}
-  moveThreshold: 0.1
-  disableMotionBridgePose: 1
-  hideLowPolyVisual: 1
-  snapFeetToGround: 1
-  groundBias: 0.02
-  snapSharpness: 30
+  config:
+    walkSpeed: 1.7
+    runSpeed: 4.3
+    crouchSpeed: 0.85
+    walkCycleHz: 0.95
+    runCycleHz: 1.55
+    crouchCycleHz: 0.6
+    walkCycleDistance: 1.79
+    runCycleDistance: 2.77
+    crouchCycleDistance: 1.42
+    turnSpeed: 420
+    crouchBlend: 0.28
+    coverBlend: 0.34
+    rollDuration: 0.58
+    rollDistance: 1.4
+    rollCoverSnap: 0.6
+    coverEnterDistance: 1.15
+    coverSnapDistance: 0.45
+    coverExitSpeed: 0.6
+    coverMinHeight: 1.2
+    crouchDrop: 0.35
+    coverLegDrop: 0.052
+  hipHeight: 0.9
+  idleSpeed: 0.15
+  rollPivotHeight: 0.62
+  rollGroundOffset: -0.17
+  vaultGroundOffset: 0.06
+  crouchGroundDrop: -0.15
+  rollDistance: 2.8
+  rollDuration: 0.7
+  throwKey: 113
+  throwCooldown: 1.2
+  throwRange: 4.5
+  throwFlight: 0.45
+  throwArc: 1.15
 --- !u!1001 &7258846244155204987
 PrefabInstance:
   m_ObjectHideFlags: 0

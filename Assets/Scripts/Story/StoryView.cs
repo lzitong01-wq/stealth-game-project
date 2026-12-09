@@ -400,7 +400,7 @@ namespace StealthPrototype
                 itemPanel.offsetMin = Vector2.zero;
                 itemPanel.offsetMax = Vector2.zero;
                 itemPanel.anchoredPosition = new Vector2(0f, 24f);
-                itemPanel.sizeDelta = new Vector2(576f, 448f);
+                itemPanel.sizeDelta = new Vector2(576f, 448f) * (1.5f * Mathf.Sqrt(1.5f));
                 itemBodyText.color = artText;
                 titleText.color = artText;
                 metaText.color = artText;
@@ -456,6 +456,7 @@ namespace StealthPrototype
             float scrollBottom = 62f;
             float scrollH = Mathf.Max(48f, panelH - scrollTop - scrollBottom);
             PlaceBox(scrollRect, left, -scrollTop, textW, scrollH);
+            itemScroll.verticalScrollbar = null;
             var closeRect = itemCloseImage.rectTransform;
             closeRect.sizeDelta = document ? new Vector2(168f, 40f) : new Vector2(156f, 36f);
             closeRect.anchoredPosition = new Vector2(-16f, 14f);
@@ -467,8 +468,12 @@ namespace StealthPrototype
             bodyRect.pivot = new Vector2(0f, 1f);
             bodyRect.anchoredPosition = Vector2.zero;
             bodyRect.sizeDelta = new Vector2(width, 40f);
+            if (document)
+                FitDocumentBody(width, scrollH);
+            else
+                itemBodyText.lineSpacing = 1f;
             Canvas.ForceUpdateCanvases();
-            float height = Mathf.Max(scrollH, itemBodyText.preferredHeight + 8f);
+            float height = document ? scrollH : Mathf.Max(scrollH, itemBodyText.preferredHeight + 8f);
             bodyRect.sizeDelta = new Vector2(width, height);
             content.anchorMin = new Vector2(0f, 1f);
             content.anchorMax = new Vector2(0f, 1f);
@@ -559,6 +564,40 @@ namespace StealthPrototype
             rect.pivot = new Vector2(1f, 0f);
             rect.anchoredPosition = new Vector2(-right, bottom);
             rect.sizeDelta = new Vector2(120f, 36f);
+        }
+
+        void FitDocumentBody(float width, float targetHeight)
+        {
+            itemBodyText.lineSpacing = 1f;
+            int best = 20;
+            int low = 20;
+            int high = 72;
+            while (low <= high)
+            {
+                int mid = (low + high) / 2;
+                if (BodyHeight(width, mid) <= targetHeight)
+                {
+                    best = mid;
+                    low = mid + 1;
+                }
+                else
+                {
+                    high = mid - 1;
+                }
+            }
+
+            float height = BodyHeight(width, best);
+            itemBodyText.lineSpacing = height > 1f ? Mathf.Min(targetHeight / height, 1.45f) : 1f;
+        }
+
+        float BodyHeight(float width, int fontSize)
+        {
+            itemBodyText.fontSize = fontSize;
+            if (itemBodyText.font != null && !string.IsNullOrEmpty(itemBodyText.text))
+                itemBodyText.font.RequestCharactersInTexture(itemBodyText.text, fontSize, itemBodyText.fontStyle);
+            itemBodyText.rectTransform.sizeDelta = new Vector2(width, 40f);
+            Canvas.ForceUpdateCanvases();
+            return itemBodyText.preferredHeight + 8f;
         }
 
         static GameObject MakePanel(string name, Transform parent, Color fill, Color border, out RectTransform inner)
