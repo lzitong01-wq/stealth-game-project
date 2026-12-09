@@ -19,11 +19,13 @@ namespace StealthPrototype
         public float followSharpness = 10f;
 
         Camera view;
+        CameraOcclusionFade occlusionFade;
         bool placed;
 
         void Awake()
         {
             view = GetComponent<Camera>();
+            EnsureOcclusionFade();
         }
 
         void LateUpdate()
@@ -42,17 +44,35 @@ namespace StealthPrototype
             {
                 transform.SetPositionAndRotation(desired, rotation);
                 placed = true;
+                RefreshOcclusionFade();
                 return;
             }
 
             float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
             transform.position = Vector3.Lerp(transform.position, desired, blend);
             transform.rotation = rotation;
+            RefreshOcclusionFade();
         }
 
         public void Snap()
         {
             placed = false;
+        }
+
+        void EnsureOcclusionFade()
+        {
+            occlusionFade = GetComponent<CameraOcclusionFade>();
+            if (occlusionFade == null)
+                occlusionFade = gameObject.AddComponent<CameraOcclusionFade>();
+        }
+
+        void RefreshOcclusionFade()
+        {
+            if (occlusionFade == null)
+                EnsureOcclusionFade();
+            occlusionFade.target = target;
+            occlusionFade.lookHeight = lookHeight;
+            occlusionFade.Refresh();
         }
     }
 }

@@ -146,8 +146,13 @@ namespace StealthPrototype
 
         void LateUpdate()
         {
-            transform.localPosition = Vector3.zero;
-            transform.localRotation = Quaternion.identity;
+            // 正常结构：Player 根 + 子物体 Visual（本组件在子物体上）→ 钉在父节点原点。
+            // BlankArena 若把 PlayerVisual 直接当根，清 localPosition 会每帧拽回世界 (0,0,0)，角色表现为“不动”。
+            if (transform.parent != null)
+            {
+                transform.localPosition = Vector3.zero;
+                transform.localRotation = Quaternion.identity;
+            }
 
             if (role == Role.Player)
                 PosePlayer();

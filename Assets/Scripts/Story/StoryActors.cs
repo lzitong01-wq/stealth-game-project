@@ -42,6 +42,13 @@ namespace StealthPrototype
 
         public string Prompt => consumed ? "" : "E 拾取";
 
+        void Awake()
+        {
+            if (GetComponent<Items.PickupProximityHighlight>() == null)
+                gameObject.AddComponent<Items.PickupProximityHighlight>();
+        }
+
+
         public bool CanUse(OfficeSession current)
         {
             return item != null && isActiveAndEnabled && !consumed;

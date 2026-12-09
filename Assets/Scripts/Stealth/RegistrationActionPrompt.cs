@@ -12,7 +12,7 @@ namespace StealthPrototype
             if (string.IsNullOrEmpty(label))
             {
                 var item = session.FindNearestInteractable();
-                if (item != null) label = "E  " + item.Prompt;
+                if (item != null) label = OfficeSession.FormatInteractPrompt(item);
             }
             if (string.IsNullOrEmpty(label)) return;
             GUI.Box(new Rect(Screen.width * .5f - 130, Screen.height * .78f, 260, 32), label);
