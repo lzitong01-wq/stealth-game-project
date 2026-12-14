@@ -37,7 +37,7 @@ namespace StealthDemo.EditorTools
         /// </summary>
         public static void RunBatch()
         {
-            EditorSceneManager.OpenScene("Assets/Scenes/EnemyTest_Office.unity");
+            EditorSceneManager.OpenScene(Environment.GetEnvironmentVariable("STEALTH_POSE_SCENE") ?? "Assets/Scenes/EnemyTest_Office.unity");
             SessionState.SetFloat(BatchStartKey, (float)EditorApplication.timeSinceStartup);
             SessionState.EraseFloat(BatchReadyKey);
             SessionState.SetBool(BatchKey, true);
