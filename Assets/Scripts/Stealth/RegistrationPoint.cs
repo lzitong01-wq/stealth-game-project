@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace StealthPrototype
@@ -31,6 +32,7 @@ namespace StealthPrototype
 
         Material ledInstance;
         bool unlockedOnce;
+        float flashUntil;
 
         public string Prompt => label;
         public bool CanUse(OfficeSession session) => !gate || gate.IsLocked;
@@ -67,6 +69,12 @@ namespace StealthPrototype
             bool locked = gate == null || gate.IsLocked;
             if (locked)
             {
+                // 无卡点按后 0.25s 内保持全亮红（否则下一帧就被呼吸覆盖，玩家看不到「闪一下」）
+                if (Time.time < flashUntil)
+                {
+                    ledInstance.color = lockedColor;
+                    return;
+                }
                 float pulse = 0.56f + 0.44f * Mathf.Sin(Time.time * lockedPulseHz * Mathf.PI * 2f);
                 ledInstance.color = lockedColor * Mathf.Clamp01(pulse);
             }
@@ -77,6 +85,19 @@ namespace StealthPrototype
             }
         }
 
+        /// <summary>第二声低鸣：错开 0.16s，形成清晰的「两声」。</summary>
+        IEnumerator SecondRejectBeep()
+        {
+            float t = 0f;
+            while (t < 0.16f)
+            {
+                t += Time.deltaTime;
+                if (!isActiveAndEnabled) yield break;
+                yield return null;
+            }
+            StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, rejectNoiseRadius);
+        }
+
         public void Use(OfficeSession session)
         {
             bool hasCard = (session != null && session.HasKey) || (card != null && card.consumed);
@@ -84,9 +105,12 @@ namespace StealthPrototype
             if (gate && !hasCard)
             {
                 // 无卡：两声低鸣 4m，红灯闪一下，门不动；不弹「需要钥匙」
-                if (ledInstance != null) ledInstance.color = lockedColor * 1.2f;
+                flashUntil = Time.time + 0.25f;
+                if (ledInstance != null) ledInstance.color = lockedColor;
                 StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, rejectNoiseRadius);
-                StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, rejectNoiseRadius);
+                // 第二声错开一点，才是真的「两声低鸣」（同帧发射等于一声）
+                if (isActiveAndEnabled) StartCoroutine(SecondRejectBeep());
+                else StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, rejectNoiseRadius);
                 session?.Say("读卡器亮着红灯。（需要门禁卡）", 2f);
                 return;
             }
