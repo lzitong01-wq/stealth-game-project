@@ -159,7 +159,13 @@ public static class Level2Configurator
         player.transform.position = ps;
         player.transform.rotation = Quaternion.Euler(0f, 90f, 0f); // 面朝东，进楼
         var pctrl = player.GetComponent<PrototypePlayerController>();
-        if (pctrl != null) pctrl.standHeight = 1.72f; // 对齐关卡一 1.72m 口径
+        // 体型以云端 material / Level1Team 为准：prefab standHeight=1.8，visualRoot 缩放 2.34。
+        // 不再用本地 1.72 口径，避免主角比敌人大几倍。
+        if (pctrl != null)
+        {
+            pctrl.standHeight = 1.8f;
+            pctrl.maxHealth = 6f; // 受击 6 次死（红框在 3 次时出现，见 ItemBarHud）
+        }
 
         // 敌人
         foreach (var e in Enemies())
@@ -227,12 +233,12 @@ public static class Level2Configurator
             AddPickupBeacon(go.transform, ItemColor(it.itemId));
         }
 
-        // 玩家视觉层缩放到 1.72m（关卡一 RegistrationScale 口径）
+        // 玩家视觉层缩放到云端 Level1Team 的标准 2.34（不是本地旧口径 1.72）
         var bridge = player.GetComponent<StealthDemo.PlayerAnimatorBridge>();
-        if (bridge != null && bridge.animator != null)
-            FitHeight(bridge.animator.gameObject, 1.72f);
-        else
-            FitHeight(player, 1.72f);
+        var visual = bridge != null && bridge.animator != null ? bridge.animator.gameObject : player;
+        visual.transform.localScale = new Vector3(2.34f, 2.34f, 2.34f);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(visual.transform);
+        Debug.Log("[L2Cfg] player visual scale -> 2.34 (cloud Level1Team)");
 
         // 可玩会话：关卡一同款 Session（没有它点 Play 不会响应交互/拾取）
         BuildSession(pctrl);
@@ -638,6 +644,9 @@ public static class Level2Configurator
         items.session = session;
         items.player = player;
         session.itemSystem = items;
+        // 红框/道具 HUD：没有它受击红框不会出现，重开幂等补挂
+        if (go.GetComponent<StealthPrototype.Items.ItemBarHud>() == null)
+            go.AddComponent<StealthPrototype.Items.ItemBarHud>();
         Debug.Log("[L2Cfg] SESSION built");
     }
 
