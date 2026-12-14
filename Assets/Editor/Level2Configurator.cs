@@ -233,12 +233,13 @@ public static class Level2Configurator
             AddPickupBeacon(go.transform, ItemColor(it.itemId));
         }
 
-        // 玩家视觉层缩放到云端 Level1Team 的标准 2.34（不是本地旧口径 1.72）
+        // 玩家视觉层保持 1.0：PlayerAnimatorBridge 的 hipHeight/内部偏移按 scale=1 设计，
+        // 任何放大都会被复合放大（2.34 时 Play 实测 5.2m、脚底悬空；1.0 时 2.22m、贴地、与敌人 2.6m 协调）。
         var bridge = player.GetComponent<StealthDemo.PlayerAnimatorBridge>();
         var visual = bridge != null && bridge.animator != null ? bridge.animator.gameObject : player;
-        visual.transform.localScale = new Vector3(2.34f, 2.34f, 2.34f);
+        visual.transform.localScale = Vector3.one;
         PrefabUtility.RecordPrefabInstancePropertyModifications(visual.transform);
-        Debug.Log("[L2Cfg] player visual scale -> 2.34 (cloud Level1Team)");
+        Debug.Log("[L2Cfg] player visual scale -> 1.0 (animator-native, no compound scaling)");
 
         // 可玩会话：关卡一同款 Session（没有它点 Play 不会响应交互/拾取）
         BuildSession(pctrl);
