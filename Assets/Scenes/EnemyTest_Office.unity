@@ -482,6 +482,7 @@ MonoBehaviour:
   session: {fileID: 1384677350}
   door: {fileID: 1535927033}
   water: {fileID: 866732594}
+  levelExit: {fileID: 0}
   consumed: 0
 --- !u!135 &75510586
 SphereCollider:
@@ -2325,6 +2326,7 @@ MonoBehaviour:
   session: {fileID: 1384677350}
   door: {fileID: 1535927033}
   water: {fileID: 866732594}
+  levelExit: {fileID: 0}
   consumed: 0
 --- !u!135 &516931349
 SphereCollider:
@@ -2958,6 +2960,7 @@ MonoBehaviour:
   conversation: {fileID: 11400000, guid: 45571fd92e0273f4d980e99eeba795dd, type: 2}
   worldLabel: NPC3
   labelColor: {r: 1, g: 1, b: 1, a: 1}
+  promptHeight: 1.85
 --- !u!23 &635444823
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3059,6 +3062,7 @@ MonoBehaviour:
   session: {fileID: 1384677350}
   door: {fileID: 1535927033}
   water: {fileID: 866732594}
+  levelExit: {fileID: 0}
   consumed: 0
 --- !u!135 &636416485
 SphereCollider:
@@ -3182,6 +3186,7 @@ MonoBehaviour:
   session: {fileID: 1384677350}
   door: {fileID: 1535927033}
   water: {fileID: 866732594}
+  levelExit: {fileID: 0}
   consumed: 0
 --- !u!135 &653034136
 SphereCollider:
@@ -4878,6 +4883,7 @@ MonoBehaviour:
   session: {fileID: 1384677350}
   door: {fileID: 1535927033}
   water: {fileID: 866732594}
+  levelExit: {fileID: 0}
   consumed: 0
 --- !u!135 &914512948
 SphereCollider:
@@ -5001,6 +5007,7 @@ MonoBehaviour:
   session: {fileID: 1384677350}
   door: {fileID: 1535927033}
   water: {fileID: 866732594}
+  levelExit: {fileID: 0}
   consumed: 0
 --- !u!135 &931824885
 SphereCollider:
@@ -6127,6 +6134,7 @@ MonoBehaviour:
   session: {fileID: 1384677350}
   door: {fileID: 1535927033}
   water: {fileID: 866732594}
+  levelExit: {fileID: 0}
   consumed: 0
 --- !u!135 &1178267931
 SphereCollider:
@@ -7074,6 +7082,7 @@ MonoBehaviour:
   conversation: {fileID: 11400000, guid: c5cc737eba2eef748a96b47a8c9e1600, type: 2}
   worldLabel: NPC2
   labelColor: {r: 1, g: 1, b: 1, a: 1}
+  promptHeight: 1.85
 --- !u!23 &1344603778
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -8299,6 +8308,11 @@ MonoBehaviour:
   - {fileID: 1535927035}
   visuals:
   - {fileID: 1535927034}
+  hinge: {fileID: 0}
+  closedLocalEuler: {x: 0, y: 0, z: 0}
+  openLocalEuler: {x: 0, y: 90, z: 0}
+  swingDuration: 0.4
+  useLegacyHideWhenSwinging: 0
 --- !u!23 &1535927034
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -9331,6 +9345,7 @@ MonoBehaviour:
   conversation: {fileID: 11400000, guid: d94ad10dda4e06e4a8a51700370aac74, type: 2}
   worldLabel: "\u5F15\u5BFC"
   labelColor: {r: 1, g: 1, b: 1, a: 1}
+  promptHeight: 1.85
 --- !u!23 &1727880649
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -9537,6 +9552,7 @@ MonoBehaviour:
   session: {fileID: 1384677350}
   door: {fileID: 1535927033}
   water: {fileID: 866732594}
+  levelExit: {fileID: 0}
   consumed: 0
 --- !u!135 &1733203515
 SphereCollider:
@@ -10208,6 +10224,7 @@ MonoBehaviour:
     coverMinHeight: 1.2
     crouchDrop: 0.35
     coverLegDrop: 0.052
+  driveVisualPose: 1
   standHipHeight: 0.88
   crouchHipHeight: 0.46
   hipAngleScale: 1.3
@@ -10261,12 +10278,15 @@ MonoBehaviour:
   vaultCross: 0.78
   vaultRecover: 0.32
   hitsToDie: 0
-  maxHealth: 3
+  maxHealth: 6
   onHit:
     m_PersistentCalls:
       m_Calls: []
   body: {fileID: 381668935}
   visionMarker: {fileID: 1373309651}
+  spawnPosition: {x: -14, y: 0.02, z: -1}
+  spawnRotation: {x: -0, y: -0, z: -0, w: 1}
+  spawnSaved: 1
 --- !u!143 &1830627167
 CharacterController:
   m_ObjectHideFlags: 0

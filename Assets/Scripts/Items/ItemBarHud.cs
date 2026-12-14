@@ -222,12 +222,15 @@ namespace StealthPrototype.Items
                 return;
 
             float missing = Mathf.Clamp01((player.maxHealth - player.Health) / Mathf.Max(0.01f, player.maxHealth));
-            if (missing <= 0.01f)
+            // 受击达到 3 次（默认 6 血时 missing=0.5）才出现边缘红框；此前不显示血量提示。
+            if (missing < 0.5f)
                 return;
 
+            // 3→6 次受击时红框由淡到浓，半透明红色围框暗示血量低。
+            float severity = Mathf.Clamp01((missing - 0.5f) / 0.5f);
             float pulse = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 4.5f);
-            float alpha = Mathf.Clamp01((0.18f + missing * 0.42f) * pulse);
-            float thickness = Mathf.Lerp(14f, 32f, missing);
+            float alpha = Mathf.Clamp01((0.16f + severity * 0.44f) * pulse);
+            float thickness = Mathf.Lerp(16f, 34f, severity);
             Color c = new Color(0.78f, 0.06f, 0.08f, alpha);
 
             DrawSolidRect(new Rect(0f, 0f, Screen.width, thickness), c);

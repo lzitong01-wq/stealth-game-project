@@ -48,7 +48,8 @@ namespace StealthPrototype
             if (player == null || bar == null)
                 return;
 
-            bool show = player.UsesHealth && !(player.IsDead && deadAt >= 0f && Time.time - deadAt >= hideAfterFall);
+            // 设计调整：主角的血量不再以头顶血条显示，仅通过受击红框暗示。
+            bool show = false && player.UsesHealth && !(player.IsDead && deadAt >= 0f && Time.time - deadAt >= hideAfterFall);
             bar.gameObject.SetActive(show);
             if (player.IsDead)
             {

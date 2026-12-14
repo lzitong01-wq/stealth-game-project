@@ -355,6 +355,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 1369113553}
     m_Modifications:
     - target: {fileID: 5060824772126209397, guid: 1b6aad2ba270cc04a9ccf789921ae954, type: 3}
+      propertyPath: maxHealth
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 5060824772126209397, guid: 1b6aad2ba270cc04a9ccf789921ae954, type: 3}
       propertyPath: spawnPosition.x
       value: -11.75
       objectReference: {fileID: 0}
@@ -918,6 +922,23 @@ MonoBehaviour:
   controller: {fileID: 178068931}
   useBuiltInHud: 1
   showHitVignette: 1
+  slotBgColor: {r: 0.07, g: 0.12, b: 0.16, a: 0.84}
+  slotSelectedBgColor: {r: 0.12, g: 0.22, b: 0.28, a: 0.92}
+  slotBorderColor: {r: 0.28, g: 0.48, b: 0.56, a: 0.72}
+  slotSelectedBorderColor: {r: 0.95, g: 0.78, b: 0.28, a: 1}
+  keyBgColor: {r: 0.11, g: 0.17, b: 0.22, a: 0.85}
+  keySelectedBgColor: {r: 0.92, g: 0.75, b: 0.25, a: 0.95}
+  keyBorderColor: {r: 0.32, g: 0.52, b: 0.6, a: 0.7}
+  keySelectedBorderColor: {r: 1, g: 0.93, b: 0.65, a: 1}
+  keyTextColor: {r: 0.84, g: 0.92, b: 0.96, a: 1}
+  keySelectedTextColor: {r: 0.08, g: 0.08, b: 0.1, a: 1}
+  quantityBgColor: {r: 0.05, g: 0.08, b: 0.11, a: 0.95}
+  quantityTextColor: {r: 0.98, g: 0.92, b: 0.7, a: 1}
+  itemNameTextColor: {r: 0.9, g: 0.95, b: 0.97, a: 0.95}
+  emptySlotTextColor: {r: 0.55, g: 0.65, b: 0.7, a: 0.55}
+  stateTextColor: {r: 0.45, g: 0.92, b: 1, a: 0.95}
+  toastBgColor: {r: 0.06, g: 0.11, b: 0.15, a: 0.78}
+  toastTextColor: {r: 0.95, g: 0.94, b: 0.8, a: 1}
 --- !u!114 &178068931
 MonoBehaviour:
   m_ObjectHideFlags: 0
