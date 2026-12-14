@@ -6,7 +6,8 @@ using UnityEngine.UI;
 namespace StealthPrototype
 {
     /// <summary>
-    /// 对话框和员工守则使用美术切图。纸条和工牌仍是程序绘制的纸页。没有立绘时不留空框。
+    /// 对话框和员工守则使用美术切图。纸条和工牌仍是程序绘制的纸页。
+    /// 立绘按文游方式放大居中；主角说话不显示立绘；没有立绘时不留空框。
     /// </summary>
     public sealed class StoryView
     {
@@ -141,16 +142,19 @@ namespace StealthPrototype
             if (panel.sprite == null)
                 panel.color = this.theme.panel;
 
+            // 文游立绘：放大居中；挂在 dialogueRoot 下以便与对话框同淡入淡出。
             portraitSlot = new GameObject("Portrait", typeof(RectTransform));
-            portraitSlot.transform.SetParent(dialogueInner, false);
+            portraitSlot.transform.SetParent(dialogueRoot.transform, false);
+            portraitSlot.transform.SetAsFirstSibling();
             var portraitRect = portraitSlot.GetComponent<RectTransform>();
-            portraitRect.anchorMin = new Vector2(0f, 0.5f);
-            portraitRect.anchorMax = new Vector2(0f, 0.5f);
-            portraitRect.pivot = new Vector2(0f, 0.5f);
-            portraitRect.anchoredPosition = new Vector2(36f, 0f);
-            portraitRect.sizeDelta = new Vector2(96f, 120f);
+            portraitRect.anchorMin = new Vector2(0.5f, 0.5f);
+            portraitRect.anchorMax = new Vector2(0.5f, 0.5f);
+            portraitRect.pivot = new Vector2(0.5f, 0.5f);
+            portraitRect.anchoredPosition = new Vector2(0f, 80f);
+            portraitRect.sizeDelta = new Vector2(720f, 900f);
             portraitImage = portraitSlot.AddComponent<Image>();
             portraitImage.preserveAspect = true;
+            portraitImage.raycastTarget = false;
             portraitImage.color = Color.white;
             portraitSlot.SetActive(false);
 
@@ -308,17 +312,30 @@ namespace StealthPrototype
             lineText.text = body ?? "";
             continueText.text = string.IsNullOrEmpty(continueLabel) ? "继续" : continueLabel;
             RefreshText(continueText);
-            bool hasPortrait = portrait != null;
+
+            bool hasPortrait = !IsProtagonistSpeaker(speaker) && portrait != null;
             portraitSlot.SetActive(hasPortrait);
             if (hasPortrait)
                 portraitImage.sprite = portrait;
 
-            float textLeft = hasPortrait ? 118f : 42f;
+            // 立绘已挪到画面中央，对话框正文始终满宽排版。
             var bodyRect = lineText.rectTransform;
             bodyRect.anchorMin = new Vector2(0f, 0f);
             bodyRect.anchorMax = new Vector2(1f, 1f);
-            bodyRect.offsetMin = new Vector2(textLeft, 51f);
+            bodyRect.offsetMin = new Vector2(42f, 51f);
             bodyRect.offsetMax = new Vector2(-120f, -34f);
+        }
+
+        static bool IsProtagonistSpeaker(string speaker)
+        {
+            if (string.IsNullOrWhiteSpace(speaker))
+                return false;
+            string name = speaker.Trim();
+            return name == "你"
+                || name == "玩家"
+                || name == "主角"
+                || string.Equals(name, "Player", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, "Protagonist", StringComparison.OrdinalIgnoreCase);
         }
 
         public void SetLinePresentation(float alpha, float lift)
@@ -345,6 +362,8 @@ namespace StealthPrototype
         {
             if (dialogueRoot != null)
                 dialogueRoot.SetActive(false);
+            if (portraitSlot != null)
+                portraitSlot.SetActive(false);
             if (itemRoot == null || !itemRoot.activeSelf)
                 SetFrame(false);
         }

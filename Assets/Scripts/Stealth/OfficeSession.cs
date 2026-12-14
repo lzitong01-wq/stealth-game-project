@@ -47,7 +47,18 @@ namespace StealthPrototype
             if (player == null)
                 player = FindObjectOfType<PrototypePlayerController>();
             EnsureItemSystem();
+            EnsureDeathUi();
             AttachFollowCamera();
+        }
+
+        void EnsureDeathUi()
+        {
+            PlayerDeathUi deathUi = GetComponent<PlayerDeathUi>();
+            if (deathUi == null)
+                deathUi = gameObject.AddComponent<PlayerDeathUi>();
+            deathUi.session = this;
+            if (deathUi.player == null)
+                deathUi.player = player;
         }
 
         void EnsureItemSystem()

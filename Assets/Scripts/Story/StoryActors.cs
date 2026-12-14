@@ -4,7 +4,7 @@ namespace StealthPrototype
 {
     /// <summary>
     /// 可对话 NPC。进入现有 E 键候选，不单独抢按键。
-    /// 靠近：白边高亮 + 头顶「按 E 交互」。
+    /// 靠近：白边高亮 + 头顶「按 E 交互」按钮；远离时不显示名字。
     /// </summary>
     public class StoryNpc : MonoBehaviour, IOfficeInteractable
     {
@@ -45,9 +45,10 @@ namespace StealthPrototype
         {
             nameplate = StealthNameplate.Ensure(
                 transform,
-                worldLabel,
+                InteractPrompt,
                 new Vector3(0f, promptHeight, 0f),
                 labelColor);
+            nameplate.SetVisible(false);
             RefreshPrompt(force: true);
         }
 
@@ -98,8 +99,7 @@ namespace StealthPrototype
             }
             else
             {
-                nameplate.SetText(worldLabel);
-                nameplate.SetVisible(!string.IsNullOrEmpty(worldLabel));
+                nameplate.SetVisible(false);
             }
         }
 
