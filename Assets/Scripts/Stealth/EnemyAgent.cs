@@ -259,7 +259,9 @@ namespace StealthPrototype
 
             if (profile.sense == EnemySenseKind.Hearing)
             {
-                if (distance > profile.hearRadius)
+                // 声音可自带传播半径（门禁刷卡 6m）；未指定时用敌人 profile 的听觉半径。
+                float hearRange = info.radiusOverride > 0.01f ? info.radiusOverride : profile.hearRadius;
+                if (distance > hearRange)
                     return;
 
                 if (landing)
