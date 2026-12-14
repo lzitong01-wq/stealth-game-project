@@ -95,7 +95,7 @@ MonoBehaviour:
   vaultCross: 0.78
   vaultRecover: 0.32
   hitsToDie: 0
-  maxHealth: 3
+  maxHealth: 6
   onHit:
     m_PersistentCalls:
       m_Calls: []

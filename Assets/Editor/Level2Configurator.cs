@@ -159,8 +159,8 @@ public static class Level2Configurator
         player.transform.position = ps;
         player.transform.rotation = Quaternion.Euler(0f, 90f, 0f); // 面朝东，进楼
         var pctrl = player.GetComponent<PrototypePlayerController>();
-        // 体型以云端 material / Level1Team 为准：prefab standHeight=1.8，visualRoot 缩放 2.34。
-        // 不再用本地 1.72 口径，避免主角比敌人大几倍。
+        // 体型保持 prefab 原样（visualRoot 默认 1.0，Play 实测约 2.2m，与敌人 2.6m 协调）。
+        // 不可放大 visualRoot：PlayerAnimatorBridge 的 hipHeight 等偏移按 scale=1 设计，放大会被复合放大。
         if (pctrl != null)
         {
             pctrl.standHeight = 1.8f;
