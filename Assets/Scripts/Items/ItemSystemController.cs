@@ -112,15 +112,12 @@ namespace StealthPrototype.Items
             pool = new ItemEntityPool(poolRoot);
 
             ApplyStartingLoadout();
-<<<<<<< Updated upstream
-=======
             SelectedSlot = -1;
 
             ItemRangePreview preview = GetComponent<ItemRangePreview>();
             if (preview == null)
                 preview = gameObject.AddComponent<ItemRangePreview>();
             preview.controller = this;
->>>>>>> Stashed changes
         }
 
         void OnEnable()
@@ -366,7 +363,6 @@ namespace StealthPrototype.Items
             ItemSignals.RaiseQuantityChanged(info);
 
             ShowToast("获得 " + def.displayName + "（槽位 " + (slotIndex + 1) + "）");
-            session?.Say("获得道具「" + def.displayName + "」，按 " + (slotIndex + 1) + " 切换并使用。", 3.2f);
 
             if (showPopup && !IsAutomatedCheckRunning() && !seenPopupIds.Contains(def.itemId))
             {

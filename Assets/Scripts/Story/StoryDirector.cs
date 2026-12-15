@@ -132,14 +132,15 @@ namespace StealthPrototype
             EnterNode(next.startNodeId);
         }
 
-        public void PresentPickup(StoryItemDefinition item)
+        public bool PresentPickup(StoryItemDefinition item)
         {
             if (item == null || lineVisible || itemVisible)
-                return;
+                return false;
             resumeArmed = false;
             resumeNodeId = "";
             bool first = TryAcquire(item);
             ShowItem(item, first);
+            return true;
         }
 
         public void PressContinue()

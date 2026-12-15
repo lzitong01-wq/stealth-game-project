@@ -27,6 +27,9 @@ namespace StealthDemo
         [Header("动作参数")]
         public MotionConfig config = new MotionConfig();
 
+        [Tooltip("为 false 时仍跑移动/翻滚逻辑，但不写白模关节（给 Voxel Animator 用）")]
+        public bool driveVisualPose = true;
+
         [Header("骨架比例（对齐 30457 的低模白模）")]
         [Tooltip("站立时髋关节离地高度")]
         public float standHipHeight = 0.88f;
@@ -203,7 +206,7 @@ namespace StealthDemo
 
         void LateUpdate()
         {
-            if (player == null) return;
+            if (player == null || !driveVisualPose) return;
 
             if (player.IsDead)
             {

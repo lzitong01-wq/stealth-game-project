@@ -3,7 +3,12 @@ guid: 6afc8d2b089fa6d4babd5a97b4b1249d
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: baked
+    second: {fileID: 4587371885205450085, guid: c7162581daee8d44fb799bcb1d3439a0, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0

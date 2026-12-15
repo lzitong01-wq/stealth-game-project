@@ -1326,7 +1326,7 @@ namespace StealthPrototype
                 Color color = profile != null ? profile.bodyColor : Color.red;
                 nameplate = StealthNameplate.Ensure(transform, label, new Vector3(0f, 2.35f, 0f), color);
                 if (nameplate != null)
-                    nameplate.SetVisible(true);
+                    nameplate.gameObject.SetActive(true);
             }
             else
             {
@@ -1338,7 +1338,7 @@ namespace StealthPrototype
                 }
 
                 if (nameplate != null)
-                    nameplate.SetVisible(false);
+                    nameplate.gameObject.SetActive(false);
             }
         }
 

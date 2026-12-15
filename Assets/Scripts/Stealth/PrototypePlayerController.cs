@@ -62,6 +62,8 @@ namespace StealthPrototype
         public float maxHealth = 6f;
         [Tooltip("累计受击达到该次数（含）后显示低血量边缘红框（默认 3 次）。")]
         public int lowHealthHitThreshold = 3;
+        [SerializeField, HideInInspector]
+        bool migratedToSixHitRule;
         public UnityEvent onHit;
 
         public Transform body;
@@ -107,7 +109,23 @@ namespace StealthPrototype
             controller = GetComponent<CharacterController>();
             if (obstacleMask.value == 0)
                 obstacleMask = LayerMask.GetMask(StealthLayers.Obstacle);
+            EnsureSixHitDefaultMigration();
             Health = maxHealth;
+        }
+
+        void EnsureSixHitDefaultMigration()
+        {
+            if (migratedToSixHitRule)
+                return;
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool("OfficePrototype.RunChecks", false))
+                return;
+#endif
+            if (Mathf.Approximately(maxHealth, 3f))
+                maxHealth = 6f;
+            if (lowHealthHitThreshold <= 0)
+                lowHealthHitThreshold = 3;
+            migratedToSixHitRule = true;
         }
 
         void OnEnable()
