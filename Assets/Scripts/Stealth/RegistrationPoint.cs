@@ -16,6 +16,8 @@ namespace StealthPrototype
         [TextArea] public string message;
         public OfficeDoor gate;
         public OfficeProp card;
+        [Tooltip("可弹出阅读的纸条/便签（StoryItemDefinition）；仅非门禁交互点使用，为空时退回字幕。")]
+        public StoryItemDefinition popup;
 
         [Header("门禁表现（修正说明 v2.0）")]
         [Tooltip("读卡器 LED 渲染体；空则自动找名字含 LED/light/indicator 的子物体。")]
@@ -122,6 +124,9 @@ namespace StealthPrototype
                 StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, swipeNoiseRadius);
             }
             if (ledInstance != null) ledInstance.color = unlockedColor;
+            // 纸条/便签：优先用纸页弹窗阅读（StoryDirector），无弹窗绑定或已有模态时退回字幕。
+            if (gate == null && popup != null && StoryDirector.Active != null && StoryDirector.Active.PresentPickup(popup))
+                return;
             session?.Say(message, 4f);
         }
     }

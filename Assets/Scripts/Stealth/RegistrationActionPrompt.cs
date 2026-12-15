@@ -13,6 +13,7 @@ namespace StealthPrototype
             var player = session.player;
 
             DrawSubtitle();
+            if (StoryDirector.BlocksWorldUse) return;
 
             string label = player.VaultPrompt;
             if (string.IsNullOrEmpty(label))

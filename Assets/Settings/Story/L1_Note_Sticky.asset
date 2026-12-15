@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9a6ff094b9ea8641ae6c8a46de39d57, type: 3}
+  m_Name: L1_Note_Sticky
+  m_EditorClassIdentifier: 
+  itemId: l1_sticky
+  title: "\u5DE5\u4F4D\u4FBF\u7B7E"
+  body: "\u4E3B\u7BA1\u628A\u95E8\u7981\u5361\u7559\u5728\u5DE5\u4F5C\u53F0\u8FB9\u3002"
+  meta: "\u529E\u516C\u533A\u5DE5\u4F4D"
+  image: {fileID: 0}
+  layout: 1

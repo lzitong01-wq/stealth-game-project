@@ -173,6 +173,7 @@ MonoBehaviour:
   message: "\u4E3B\u7BA1\u628A\u95E8\u7981\u5361\u7559\u5728\u5DE5\u4F5C\u53F0\u8FB9\u3002"
   gate: {fileID: 0}
   card: {fileID: 0}
+  popup: {fileID: 11400000, guid: 8df55e88b4aa8824e9a7c689edaf94c5, type: 2}
   ledRenderer: {fileID: 0}
   lockedPulseHz: 0.25
   lockedColor: {r: 1, g: 0.12, b: 0.1, a: 1}
@@ -3818,6 +3819,7 @@ MonoBehaviour:
   message: "\u5730\u4E0A\u6709\u4E00\u5C0F\u6EE9\u6C34\u3002\u996E\u6C34\u673A\u53C8\u6F0F\u4E86\u3002"
   gate: {fileID: 0}
   card: {fileID: 0}
+  popup: {fileID: 0}
   ledRenderer: {fileID: 0}
   lockedPulseHz: 0.25
   lockedColor: {r: 1, g: 0.12, b: 0.1, a: 1}
@@ -4664,6 +4666,7 @@ GameObject:
   - component: {fileID: 1251656287}
   - component: {fileID: 1251656288}
   - component: {fileID: 1251656289}
+  - component: {fileID: 1251656290}
   m_Layer: 0
   m_Name: "\u884C\u653F\u8865\u767B\u8BB0"
   m_TagString: Untagged
@@ -4827,6 +4830,20 @@ MonoBehaviour:
   hitFrameMinAlpha: 0.46
   hitFrameMaxAlpha: 0.85
   hitFramePulseSpeed: 3.2
+--- !u!114 &1251656290
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1251656284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e48cc05cbab230f41a3f36ac4cff6ba1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  theme: {fileID: 11400000, guid: 00cd289903361ee4d95b73765dae3a50, type: 2}
+  session: {fileID: 1251656285}
 --- !u!1 &1266537410
 GameObject:
   m_ObjectHideFlags: 0
@@ -4966,6 +4983,7 @@ MonoBehaviour:
   message: "\u884C\u653F\u901A\u77E5\uFF1A\u8BF7\u4E8E 9:00 \u524D\u6253\u5361\uFF0C\u903E\u65F6\u8BF7\u81F3\u6863\u6848\u5BA4\u8865\u767B\u8BB0\u3002"
   gate: {fileID: 0}
   card: {fileID: 0}
+  popup: {fileID: 11400000, guid: 7c670b05253eb56459587e41f50aae32, type: 2}
   ledRenderer: {fileID: 0}
   lockedPulseHz: 0.25
   lockedColor: {r: 1, g: 0.12, b: 0.1, a: 1}
@@ -6875,6 +6893,7 @@ MonoBehaviour:
   message: "\u6EF4\u3002\u6863\u6848\u5BA4\u95E8\u5DF2\u6253\u5F00\u3002"
   gate: {fileID: 1149792085}
   card: {fileID: 1699782343}
+  popup: {fileID: 0}
   ledRenderer: {fileID: 727279659}
   lockedPulseHz: 0.25
   lockedColor: {r: 1, g: 0.12, b: 0.1, a: 1}
@@ -8062,6 +8081,7 @@ MonoBehaviour:
   message: "\u5237\u5361\u4F1A\u54CD\u3002\u524D\u5BA4\u7684\u5DE1\u542C\u5458\u4F1A\u5FAA\u58F0\u8FC7\u6765\u3002"
   gate: {fileID: 0}
   card: {fileID: 0}
+  popup: {fileID: 11400000, guid: 95ef299ac0dc1c146a748e2da1346518, type: 2}
   ledRenderer: {fileID: 0}
   lockedPulseHz: 0.25
   lockedColor: {r: 1, g: 0.12, b: 0.1, a: 1}
