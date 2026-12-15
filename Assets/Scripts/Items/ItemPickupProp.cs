@@ -24,6 +24,8 @@ namespace StealthPrototype.Items
         void Awake()
         {
             basePosition = transform.position;
+            if (GetComponent<PickupProximityHighlight>() == null)
+                gameObject.AddComponent<PickupProximityHighlight>();
         }
 
         void Update()

@@ -19,6 +19,33 @@ namespace StealthPrototype.Items
         public bool useBuiltInHud = true;
         public bool showHitVignette = true;
 
+        [Header("道具框配色")]
+        [Tooltip("未选中槽位底色")]
+        public Color slotBgColor = new Color(0.07f, 0.12f, 0.16f, 0.84f);
+        [Tooltip("选中槽位底色")]
+        public Color slotSelectedBgColor = new Color(0.12f, 0.22f, 0.28f, 0.92f);
+        [Tooltip("未选中槽位边框")]
+        public Color slotBorderColor = new Color(0.28f, 0.48f, 0.56f, 0.72f);
+        [Tooltip("选中槽位边框")]
+        public Color slotSelectedBorderColor = new Color(0.95f, 0.78f, 0.28f, 1f);
+
+        [Header("数字键位配色")]
+        public Color keyBgColor = new Color(0.11f, 0.17f, 0.22f, 0.85f);
+        public Color keySelectedBgColor = new Color(0.92f, 0.75f, 0.25f, 0.95f);
+        public Color keyBorderColor = new Color(0.32f, 0.52f, 0.60f, 0.7f);
+        public Color keySelectedBorderColor = new Color(1f, 0.93f, 0.65f, 1f);
+        public Color keyTextColor = new Color(0.84f, 0.92f, 0.96f, 1f);
+        public Color keySelectedTextColor = new Color(0.08f, 0.08f, 0.10f, 1f);
+
+        [Header("文字与角标配色")]
+        public Color quantityBgColor = new Color(0.05f, 0.08f, 0.11f, 0.95f);
+        public Color quantityTextColor = new Color(0.98f, 0.92f, 0.70f, 1f);
+        public Color itemNameTextColor = new Color(0.90f, 0.95f, 0.97f, 0.95f);
+        public Color emptySlotTextColor = new Color(0.55f, 0.65f, 0.70f, 0.55f);
+        public Color stateTextColor = new Color(0.45f, 0.92f, 1f, 0.95f);
+        public Color toastBgColor = new Color(0.06f, 0.11f, 0.15f, 0.78f);
+        public Color toastTextColor = new Color(0.95f, 0.94f, 0.80f, 1f);
+
         Texture2D whiteTex;
         GUIStyle keyStyle;
         GUIStyle badgeStyle;
@@ -101,11 +128,16 @@ namespace StealthPrototype.Items
 
             lastBarBounds = new Rect(startX - 8f, slotY - keyH - 36f, totalW + 16f, slotH + keyH + 44f);
 
+            // 实时同步文字颜色（Play Mode 下在 Inspector 调色板里改色立即生效）
+            countStyle.normal.textColor = quantityTextColor;
+            stateStyle.normal.textColor = stateTextColor;
+            toastStyle.normal.textColor = toastTextColor;
+
             // 播报浮字（在道具栏正上方）
             if (!string.IsNullOrEmpty(controller.LastBroadcastToast))
             {
                 Rect toastRect = new Rect(startX - 60f, slotY - keyH - 42f, totalW + 60f, 28f);
-                DrawSolidRect(toastRect, new Color(0.06f, 0.11f, 0.15f, 0.78f));
+                DrawSolidRect(toastRect, toastBgColor);
                 GUI.Label(toastRect, controller.LastBroadcastToast, toastStyle);
             }
 
@@ -117,25 +149,19 @@ namespace StealthPrototype.Items
 
                 // 上方数字键位徽章 [1] [2] [3]
                 Rect keyRect = new Rect(x + (slotW - 30f) * 0.5f, slotY - keyH - 5f, 30f, keyH);
-                Color keyBg = selected
-                    ? new Color(0.92f, 0.75f, 0.25f, 0.95f)
-                    : new Color(0.11f, 0.17f, 0.22f, 0.85f);
+                Color keyBg = selected ? keySelectedBgColor : keyBgColor;
                 DrawSolidRect(keyRect, keyBg);
-                DrawBorder(keyRect, selected ? new Color(1f, 0.93f, 0.65f, 1f) : new Color(0.32f, 0.52f, 0.60f, 0.7f), 1.5f);
+                DrawBorder(keyRect, selected ? keySelectedBorderColor : keyBorderColor, 1.5f);
                 Color prevColor = keyStyle.normal.textColor;
-                keyStyle.normal.textColor = selected ? new Color(0.08f, 0.08f, 0.10f, 1f) : new Color(0.84f, 0.92f, 0.96f, 1f);
+                keyStyle.normal.textColor = selected ? keySelectedTextColor : keyTextColor;
                 GUI.Label(keyRect, (i + 1).ToString(), keyStyle);
                 keyStyle.normal.textColor = prevColor;
 
                 // 槽位主体
                 Rect boxRect = new Rect(x, slotY, slotW, slotH);
-                Color bg = selected
-                    ? new Color(0.12f, 0.22f, 0.28f, 0.92f)
-                    : new Color(0.07f, 0.12f, 0.16f, 0.84f);
+                Color bg = selected ? slotSelectedBgColor : slotBgColor;
                 DrawSolidRect(boxRect, bg);
-                Color borderCol = selected
-                    ? new Color(0.95f, 0.78f, 0.28f, 1f)
-                    : new Color(0.28f, 0.48f, 0.56f, 0.72f);
+                Color borderCol = selected ? slotSelectedBorderColor : slotBorderColor;
                 DrawBorder(boxRect, borderCol, selected ? 2.5f : 1.5f);
 
                 if (slot != null && !slot.IsEmpty)
@@ -156,19 +182,20 @@ namespace StealthPrototype.Items
                     }
 
                     // 道具名称
+                    nameStyle.normal.textColor = itemNameTextColor;
                     GUI.Label(new Rect(x + 4f, slotY + slotH - 28f, slotW - 8f, 22f), def.displayName, nameStyle);
 
                     // 右下角数量角标
                     Rect qtyRect = new Rect(x + slotW - 28f, slotY + slotH - 24f, 32f, 26f);
-                    DrawSolidRect(qtyRect, new Color(0.05f, 0.08f, 0.11f, 0.95f));
+                    DrawSolidRect(qtyRect, quantityBgColor);
                     DrawBorder(qtyRect, borderCol, 1.5f);
                     GUI.Label(qtyRect, slot.quantity.ToString(), countStyle);
                 }
                 else
                 {
-                    nameStyle.normal.textColor = new Color(0.55f, 0.65f, 0.70f, 0.55f);
+                    nameStyle.normal.textColor = emptySlotTextColor;
                     GUI.Label(new Rect(x + 4f, slotY + 32f, slotW - 8f, 24f), "空槽", nameStyle);
-                    nameStyle.normal.textColor = new Color(0.90f, 0.95f, 0.97f, 0.95f);
+                    nameStyle.normal.textColor = itemNameTextColor;
                 }
 
                 // 若该槽位有实体正在飞行或已布置，显示策划案 6 状态角标

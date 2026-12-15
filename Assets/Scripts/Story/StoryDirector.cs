@@ -304,9 +304,9 @@ namespace StealthPrototype
 
             IOfficeInteractable chosen = session.FindNearestInteractable();
             if (chosen is StoryNpc)
-                view.SetPrompt("E 对话");
+                view.SetPrompt("E  交互");
             else if (chosen is StoryPickup)
-                view.SetPrompt("E 拾取");
+                view.SetPrompt("E  拾取");
             else
                 view.SetPrompt("");
         }

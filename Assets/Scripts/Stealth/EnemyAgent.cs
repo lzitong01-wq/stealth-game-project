@@ -52,6 +52,10 @@ namespace StealthPrototype
         public LayerMask occlusionMask;
         public bool debugDraw = true;
 
+        [Header("视野显示")]
+        [Tooltip("视野扇形填充色（含 Alpha 透明度）。感官范围不再画描线边框。")]
+        public Color visionAreaColor = new Color(1f, 0.82f, 0.15f, 0.42f);
+
         public UnityEvent onConfirmed;
 
         public EnemyBehaviorState State { get; private set; }
@@ -184,9 +188,8 @@ namespace StealthPrototype
 
             EnterPatrol();
             IsReady = true;
-            string label = (profile != null ? profile.displayName : "敌人") + " " + instanceId;
-            Color color = profile != null ? profile.bodyColor : Color.red;
-            StealthNameplate.Ensure(transform, label, new Vector3(0f, 2.35f, 0f), color);
+            HideEnemyNameplate();
+            EnsureBodyVisible();
             EnsureDebugLines();
         }
 
@@ -1243,15 +1246,58 @@ namespace StealthPrototype
                 agent.ResetPath();
         }
 
+        void HideEnemyNameplate()
+        {
+            Transform existing = transform.Find("Nameplate");
+            if (existing != null)
+                existing.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// 预制体挂了 Visual 后会关掉 Capsule Body，只留 Nose 占位。
+        /// 若 Visual 未正常显示，只剩小方块，看起来像「没有身体」。
+        /// </summary>
+        void EnsureBodyVisible()
+        {
+            Transform visual = transform.Find("Visual");
+            Transform nose = transform.Find("Nose");
+            bool visualOk = false;
+            if (visual != null)
+            {
+                visual.gameObject.SetActive(true);
+                Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    if (renderers[i] == null)
+                        continue;
+                    renderers[i].enabled = true;
+                    visualOk = true;
+                }
+            }
+
+            if (visualOk)
+            {
+                if (nose != null)
+                    nose.gameObject.SetActive(false);
+                if (bodyRenderer != null)
+                    bodyRenderer.enabled = false;
+                return;
+            }
+
+            if (nose != null)
+                nose.gameObject.SetActive(true);
+            if (bodyRenderer != null)
+                bodyRenderer.enabled = true;
+        }
+
         void EnsureDebugLines()
         {
             bool hearing = profile != null && profile.sense == EnemySenseKind.Hearing;
             Color area = hearing
                 ? new Color(0.4f, 0.85f, 1f, 0.38f)
-                : new Color(1f, 0.82f, 0.15f, 0.42f);
-            senseLine = CreateLine("SenseLine", hearing
-                ? new Color(0.4f, 0.85f, 1f, 0.9f)
-                : new Color(1f, 0.82f, 0.2f, 0.95f));
+                : visionAreaColor;
+            // 不再创建 SenseLine：以前听觉范围的青色描边就是「蓝圈里的蓝线」。
+            senseLine = null;
             clueLine = CreateLine("ClueLine", new Color(1f, 0.35f, 0.25f, 0.95f));
             senseFill = new GameObject("SenseFill");
             senseFill.layer = 2;
@@ -1264,9 +1310,24 @@ namespace StealthPrototype
             Shader shader = Shader.Find("Sprites/Default");
             if (shader == null)
                 shader = Shader.Find("Unlit/Color");
-            renderer.sharedMaterial = new Material(shader) { color = area };
+            Material mat = new Material(shader) { color = area };
+            // 单面网格 + 关闭剔除，避免双面共面三角 z-fighting 在填充里显出线。
+            if (mat.HasProperty("_Cull"))
+                mat.SetInt("_Cull", 0);
+            renderer.sharedMaterial = mat;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+        }
+
+        void ApplySenseFillColor()
+        {
+            if (senseFill == null || profile == null)
+                return;
+            MeshRenderer renderer = senseFill.GetComponent<MeshRenderer>();
+            if (renderer == null || renderer.sharedMaterial == null)
+                return;
+            if (profile.sense == EnemySenseKind.Vision)
+                renderer.sharedMaterial.color = visionAreaColor;
         }
 
         LineRenderer CreateLine(string lineName, Color color)
@@ -1288,28 +1349,27 @@ namespace StealthPrototype
 
         void UpdateDebugLines()
         {
-            if (senseLine == null)
+            if (senseFill == null && clueLine == null)
                 return;
             bool show = debugDraw && !IsDead && profile != null;
-            senseLine.enabled = show;
             if (senseFill != null)
                 senseFill.SetActive(show);
-            clueLine.enabled = debugDraw && HasClue && !IsDead;
+            if (clueLine != null)
+                clueLine.enabled = debugDraw && HasClue && !IsDead;
             if (!show)
                 return;
 
             if (profile.sense == EnemySenseKind.Hearing)
             {
-                DrawCircle(senseLine, transform.position, profile.hearRadius, 40);
                 FillDisc(profile.hearRadius);
             }
             else
             {
-                DrawArc(senseLine, profile.viewDistance, profile.viewAngle, 24);
+                ApplySenseFillColor();
                 FillSector(profile.viewDistance, profile.viewAngle);
             }
 
-            if (HasClue)
+            if (HasClue && clueLine != null)
             {
                 clueLine.loop = false;
                 clueLine.positionCount = 2;
@@ -1326,20 +1386,17 @@ namespace StealthPrototype
             drawnAngle = -1f;
             const int steps = 40;
             var vertices = new Vector3[steps + 1];
-            var triangles = new int[steps * 6];
+            var triangles = new int[steps * 3];
             vertices[0] = Vector3.zero;
             for (int i = 0; i < steps; i++)
             {
                 float t = i / (float)steps * Mathf.PI * 2f;
                 vertices[i + 1] = new Vector3(Mathf.Cos(t) * radius, 0f, Mathf.Sin(t) * radius);
                 int next = i + 1 == steps ? 1 : i + 2;
-                int o = i * 6;
+                int o = i * 3;
                 triangles[o] = 0;
                 triangles[o + 1] = i + 1;
                 triangles[o + 2] = next;
-                triangles[o + 3] = 0;
-                triangles[o + 4] = next;
-                triangles[o + 5] = i + 1;
             }
 
             senseMesh.Clear();
@@ -1356,7 +1413,7 @@ namespace StealthPrototype
             drawnAngle = fullAngle;
             const int steps = 28;
             var vertices = new Vector3[steps + 2];
-            var triangles = new int[steps * 6];
+            var triangles = new int[steps * 3];
             vertices[0] = Vector3.zero;
             for (int i = 0; i <= steps; i++)
             {
@@ -1366,13 +1423,10 @@ namespace StealthPrototype
 
             for (int i = 0; i < steps; i++)
             {
-                int o = i * 6;
+                int o = i * 3;
                 triangles[o] = 0;
                 triangles[o + 1] = i + 1;
                 triangles[o + 2] = i + 2;
-                triangles[o + 3] = 0;
-                triangles[o + 4] = i + 2;
-                triangles[o + 5] = i + 1;
             }
 
             senseMesh.Clear();

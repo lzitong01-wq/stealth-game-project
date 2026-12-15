@@ -19,11 +19,56 @@ namespace StealthPrototype
         public float followSharpness = 10f;
 
         Camera view;
+        CameraOcclusionFade occlusionFade;
         bool placed;
 
         void Awake()
         {
             view = GetComponent<Camera>();
+            EnsureOcclusionFade();
+        }
+
+        public void ApplyProfile(StealthCameraProfile profile)
+        {
+            if (profile == null)
+                return;
+            ApplySettings(
+                profile.distance,
+                profile.pitch,
+                profile.yaw,
+                profile.lookHeight,
+                profile.orthographicSize,
+                profile.followSharpness,
+                profile.forceOrthographic);
+        }
+
+        public void ApplySettings(
+            float nextDistance,
+            float nextPitch,
+            float nextYaw,
+            float nextLookHeight,
+            float nextOrthoSize,
+            float nextSharpness,
+            bool forceOrthographic)
+        {
+            distance = nextDistance;
+            pitch = nextPitch;
+            yaw = nextYaw;
+            lookHeight = nextLookHeight;
+            orthographicSize = nextOrthoSize;
+            followSharpness = nextSharpness;
+
+            if (view == null)
+                view = GetComponent<Camera>();
+            if (view != null)
+            {
+                if (forceOrthographic)
+                    view.orthographic = true;
+                if (view.orthographic)
+                    view.orthographicSize = orthographicSize;
+            }
+
+            placed = false;
         }
 
         void LateUpdate()
@@ -42,17 +87,35 @@ namespace StealthPrototype
             {
                 transform.SetPositionAndRotation(desired, rotation);
                 placed = true;
+                RefreshOcclusionFade();
                 return;
             }
 
             float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
             transform.position = Vector3.Lerp(transform.position, desired, blend);
             transform.rotation = rotation;
+            RefreshOcclusionFade();
         }
 
         public void Snap()
         {
             placed = false;
+        }
+
+        void EnsureOcclusionFade()
+        {
+            occlusionFade = GetComponent<CameraOcclusionFade>();
+            if (occlusionFade == null)
+                occlusionFade = gameObject.AddComponent<CameraOcclusionFade>();
+        }
+
+        void RefreshOcclusionFade()
+        {
+            if (occlusionFade == null)
+                EnsureOcclusionFade();
+            occlusionFade.target = target;
+            occlusionFade.lookHeight = lookHeight;
+            occlusionFade.Refresh();
         }
     }
 }

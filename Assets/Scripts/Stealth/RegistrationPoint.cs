@@ -13,7 +13,8 @@ namespace StealthPrototype
 
         public void Use(OfficeSession session)
         {
-            if (gate && (!card || !card.consumed))
+            bool hasCard = (session != null && session.HasKey) || (card != null && card.consumed);
+            if (gate && !hasCard)
             {
                 session.Say("读卡器亮着红灯。请出示主管门禁卡。", 3f);
                 return;
