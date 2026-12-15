@@ -32,11 +32,7 @@ namespace StealthPrototype.Items
 
         [Header("槽位与默认配置")]
         public int slotCount = 3;
-        public List<StartingItemEntry> startingItems = new List<StartingItemEntry>
-        {
-            new StartingItemEntry { itemId = "bait", quantity = 1 },
-            new StartingItemEntry { itemId = "flash", quantity = 2 }
-        };
+        public List<StartingItemEntry> startingItems = new List<StartingItemEntry>();
 
         [Header("操作键位")]
         public bool enableLeftClickUse = true;

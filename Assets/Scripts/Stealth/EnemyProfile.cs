@@ -23,6 +23,8 @@ namespace StealthPrototype
         public float viewDistance = 8f;
         public float viewAngle = 90f;
         public float immediateDistance = 2f;
+        [Tooltip("隐形近距察觉半径（米）。会再乘敌人水平缩放；范围内非下蹲慢行会吸引注意力。")]
+        public float proximityNoticeRadius = 7f;
         public float confirmDelay = 3f;
         public float lostToSearch = 6f;
         public float loseClueDuration = 10f;

@@ -115,17 +115,17 @@ namespace StealthPrototype
             mark.layer = 2;
             question = mark.AddComponent<TextMesh>();
             question.text = "？";
-            question.font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "Arial" },
-                72);
+            question.font = StealthPrototype.UI.UiFont.Get();
             question.fontSize = 72;
             question.characterSize = 0.11f;
             question.anchor = TextAnchor.MiddleCenter;
             question.alignment = TextAlignment.Center;
             question.color = new Color(1f, 0.86f, 0.12f);
-            question.font.RequestCharactersInTexture(question.text);
+            if (question.font != null)
+                question.font.RequestCharactersInTexture(question.text);
             MeshRenderer renderer = mark.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = question.font.material;
+            if (question.font != null)
+                renderer.sharedMaterial = question.font.material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             questionTransform = mark.transform;

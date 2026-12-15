@@ -70,6 +70,8 @@ namespace StealthPrototype
         public Transform visionMarker;
 
         public bool IsCrouching => crouching;
+        /// <summary>下蹲即视为安静姿态（蹲走/蹲伏都不触发近距察觉）。</summary>
+        public bool IsQuietStance => crouching;
         public bool IsDead => dead;
         public bool IsVaulting => vaultMotion != VaultMotion.None;
         public bool HeadBlocked => Time.time < headBlockedUntil;

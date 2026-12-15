@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -24,19 +25,33 @@ namespace StealthPrototype.Editor
             if (scenes == null || scenes.Length == 0)
                 throw new System.InvalidOperationException("EditorBuildSettings.scenes is empty. Add at least one enabled scene.");
 
-            var enabled = System.Array.FindAll(scenes, s => s.enabled && !string.IsNullOrEmpty(s.path));
-            if (enabled.Length == 0)
+            var kept = new List<EditorBuildSettingsScene>();
+            var paths = new List<string>();
+            foreach (var s in scenes)
+            {
+                if (!s.enabled || string.IsNullOrEmpty(s.path))
+                    continue;
+                var full = Path.Combine(projectRoot, s.path.Replace('/', Path.DirectorySeparatorChar));
+                if (!File.Exists(full))
+                {
+                    Debug.LogWarning("[WebGLBuilder] Skipping missing scene: " + s.path);
+                    continue;
+                }
+                kept.Add(new EditorBuildSettingsScene(s.path, true));
+                paths.Add(s.path);
+            }
+
+            if (paths.Count == 0)
                 throw new System.InvalidOperationException("No enabled scenes in Build Settings.");
 
-            var paths = new string[enabled.Length];
-            for (var i = 0; i < enabled.Length; i++)
-                paths[i] = enabled[i].path;
+            // BuildPlayer also validates EditorBuildSettings; drop missing entries first.
+            EditorBuildSettings.scenes = kept.ToArray();
 
-            Debug.Log("[WebGLBuilder] Building " + paths.Length + " scene(s) → " + outDir);
+            Debug.Log("[WebGLBuilder] Building " + paths.Count + " scene(s) → " + outDir);
 
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = paths,
+                scenes = paths.ToArray(),
                 locationPathName = outDir,
                 target = BuildTarget.WebGL,
                 options = BuildOptions.None,

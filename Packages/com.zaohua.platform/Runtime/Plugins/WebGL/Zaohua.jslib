@@ -1,7 +1,7 @@
 mergeInto(LibraryManager.library, {
   $ZaohuaBridge: {
     protocol: 'zaohua-offline-v2',
-    contractVersion: 2,
+    contractVersion: 3,
     receiver: '__ZaohuaPlatformRuntime',
     supportedCapabilities: [
       'game.loading',
@@ -320,21 +320,28 @@ mergeInto(LibraryManager.library, {
       var bridge = this;
       var client = this.platform();
       var studio = window.DukoStudio || {};
-      var pingPlatform = client.bridge && typeof client.bridge.ping === 'function'
-        ? client.bridge.ping()
-        : undefined;
-      this.initialization = Promise.resolve(pingPlatform)
-        .then(function () {
-          return typeof studio.ping === 'function' ? studio.ping() : undefined;
-        })
+      // Preview/host injects PlatformClient; call its initialize so game.loading/loaded work.
+      var boot = typeof client.initialize === 'function'
+        ? Promise.resolve(client.initialize({ capabilities: capabilities }))
+        : Promise.resolve(
+            client.bridge && typeof client.bridge.ping === 'function'
+              ? client.bridge.ping()
+              : undefined
+          ).then(function () {
+            return typeof studio.ping === 'function' ? studio.ping() : undefined;
+          }).then(function () {
+            bridge.report('sdk.initialized', { capabilities: capabilities });
+          });
+      this.initialization = boot
         .then(function () {
           bridge.capabilities = {};
           for (var index = 0; index < capabilities.length; index += 1) {
             bridge.capabilities[capabilities[index]] = true;
           }
           bridge.initialized = true;
-          bridge.report('sdk.initialized', { capabilities: capabilities });
           bridge.registerOnlineLifecycle();
+          // PlatformClient.initialize already runs capability probes when present.
+          if (typeof client.initialize === 'function') return undefined;
           var probes = Promise.resolve();
           if (bridge.capabilities['user.current']) {
             probes = probes.then(function () { return bridge.getCurrentUser(); });

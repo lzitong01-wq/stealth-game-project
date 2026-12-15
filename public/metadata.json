@@ -1,0 +1,42 @@
+{
+  "name": "异常2000s",
+  "description": "《异常2000s》是一款体素风办公室潜行冒险。你在千禧年冷光工位间躲避异常存在，利用掩体与电话推进调查，并设法活着走到结局。",
+  "instructions": "WASD 移动，Shift 疾跑，Ctrl 蹲下，Space 翻滚。靠近可互动物时按 E。1/2/3 选道具，左键或 G 使用，Q 扔杂物，R 重置关卡。避开敌人视野与声响，沿线索推进各层办公室；受击过多会死亡并重试。",
+  "gameplayType": "动作",
+  "nameCandidates": [
+    {
+      "name": "异常2000s",
+      "formula": "核心意象+年代标记",
+      "rationale": "与封面标题一致，点出千禧办公室异常氛围。"
+    },
+    {
+      "name": "冷光工位",
+      "formula": "场景特征名词",
+      "rationale": "强调办公室冷光与工位潜行场景。"
+    },
+    {
+      "name": "异常工位",
+      "formula": "异常+场所",
+      "rationale": "短名突出异常侵入日常办公空间。"
+    },
+    {
+      "name": "千禧潜行",
+      "formula": "年代+玩法动作",
+      "rationale": "直接点明 2000s 背景与潜行核心。"
+    },
+    {
+      "name": "静默走廊",
+      "formula": "氛围场景名词",
+      "rationale": "强调安静躲避与走廊压迫感。"
+    }
+  ],
+  "tags": [
+    "gameplay_action",
+    "gameplay_narrative",
+    "game_jam_entries"
+  ],
+  "nameSource": "llm",
+  "descriptionSource": "llm",
+  "tagsSource": "llm",
+  "generatedAt": "2026-12-15T14:20:00.000Z"
+}

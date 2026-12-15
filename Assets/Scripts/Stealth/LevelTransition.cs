@@ -88,6 +88,10 @@ namespace StealthPrototype
                 while (!op.isDone)
                     yield return null;
 
+                // 等一帧让新场景 RenderSettings / 灯光生效，避免沿用上一关环境光观感
+                yield return null;
+                DynamicGI.UpdateEnvironment();
+
                 // 新场景加载后淡入
                 t = 0f;
                 while (t < 1f)

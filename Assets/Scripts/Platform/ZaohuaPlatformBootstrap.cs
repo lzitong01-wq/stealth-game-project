@@ -1,16 +1,21 @@
+using System;
 using System.Threading.Tasks;
 using UnityEngine;
 using Zaohua.Platform;
+using ZaohuaSdk = global::Zaohua.Platform.Zaohua;
 
 namespace StealthPrototype.Platform
 {
     /// <summary>
-    /// 造化平台 SDK 启动入口。仅在 WebGL 播放器中初始化；先声明空能力，后续再按玩法接入。
+    /// 造化平台 SDK：声明 loading + lifecycle，并在可玩后上报 Loaded；pause/resume 真实暂停游戏循环与音频。
     /// </summary>
     [DefaultExecutionOrder(-1000)]
     public sealed class ZaohuaPlatformBootstrap : MonoBehaviour
     {
         static bool started;
+
+        IDisposable lifecycleRegistration;
+        GameLifecycleHandler lifecycleHandler;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void EnsureBootstrap()
@@ -24,21 +29,79 @@ namespace StealthPrototype.Platform
 
         async void Start()
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!ZaohuaSdk.IsSupported)
+            {
+                await Task.CompletedTask;
+                return;
+            }
+
             try
             {
-                await Zaohua.InitializeAsync(new ZaohuaOptions
+                await ZaohuaSdk.InitializeAsync(new ZaohuaOptions
                 {
-                    Capabilities = new ZaohuaCapability[0],
+                    Capabilities = new[]
+                    {
+                        ZaohuaCapability.GameLoading,
+                        ZaohuaCapability.GameLifecycle,
+                    },
+                    // Unity WebGL 冷启动较慢，给宿主握手更多时间。
+                    RequestTimeout = System.TimeSpan.FromSeconds(120),
                 });
+
+                ZaohuaSdk.Game.Loading("{\"scene\":\"bootstrap\"}");
+
+                lifecycleHandler = new GameLifecycleHandler();
+                lifecycleRegistration = ZaohuaSdk.Lifecycle.Register(lifecycleHandler);
+
+                // 首帧后认为当前场景已进入可玩边界（WebGL 资源已由 Unity loader 完成）。
+                await Task.Yield();
+                ZaohuaSdk.Game.Loaded();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 Debug.LogError("[Zaohua] Initialize failed: " + ex.Message);
             }
-#else
-            await Task.CompletedTask;
-#endif
+        }
+
+        void OnDestroy()
+        {
+            lifecycleRegistration?.Dispose();
+            lifecycleRegistration = null;
+            lifecycleHandler = null;
+        }
+
+        sealed class GameLifecycleHandler : IZaohuaLifecycleHandler
+        {
+            float savedTimeScale = 1f;
+            float savedFixedDeltaTime = 0.02f;
+            bool savedAudioPause;
+
+            public bool IsPaused { get; private set; }
+
+            public Task PauseAsync()
+            {
+                if (IsPaused) return Task.CompletedTask;
+
+                savedTimeScale = Time.timeScale;
+                savedFixedDeltaTime = Time.fixedDeltaTime;
+                savedAudioPause = AudioListener.pause;
+
+                Time.timeScale = 0f;
+                AudioListener.pause = true;
+                IsPaused = true;
+                return Task.CompletedTask;
+            }
+
+            public Task ResumeAsync()
+            {
+                if (!IsPaused) return Task.CompletedTask;
+
+                Time.timeScale = savedTimeScale > 0f ? savedTimeScale : 1f;
+                Time.fixedDeltaTime = savedFixedDeltaTime > 0f ? savedFixedDeltaTime : 0.02f;
+                AudioListener.pause = savedAudioPause;
+                IsPaused = false;
+                return Task.CompletedTask;
+            }
         }
     }
 }

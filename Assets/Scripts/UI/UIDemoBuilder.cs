@@ -228,8 +228,7 @@ public class UIDemoBuilder : MonoBehaviour
     static Font LoadFont()
     {
         if (_font != null) return _font;
-        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        _font = StealthPrototype.UI.UiFont.Get();
         return _font;
     }
 

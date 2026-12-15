@@ -89,9 +89,22 @@ namespace StealthPrototype.Items
             if (door != null)
                 return !door.IsOpen;
 
+            // 关卡出口 / 电梯门：可进入时高亮
+            LevelTransitionPoint levelExit = GetComponent<LevelTransitionPoint>();
+            if (levelExit != null)
+                return levelExit.CanUse(null);
+
             OfficeProp prop = GetComponent<OfficeProp>();
             if (prop != null && prop.kind == OfficeProp.Kind.Door)
                 return prop.door != null && !prop.door.IsOpen;
+            if (prop != null && prop.kind == OfficeProp.Kind.LevelExit)
+                return prop.levelExit != null && prop.levelExit.CanUse(null);
+            if (prop != null
+                && (prop.kind == OfficeProp.Kind.Key
+                    || prop.kind == OfficeProp.Kind.Bait
+                    || prop.kind == OfficeProp.Kind.Talisman
+                    || prop.kind == OfficeProp.Kind.Record))
+                return prop.CanUse(null);
 
             return isActiveAndEnabled;
         }

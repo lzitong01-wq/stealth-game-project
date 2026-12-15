@@ -36,11 +36,29 @@ namespace StealthPrototype
         bool unlockedOnce;
         float flashUntil;
 
-        public string Prompt => label;
-        public bool CanUse(OfficeSession session) => !gate || gate.IsLocked;
+        public string Prompt
+        {
+            get
+            {
+                if (gate == null)
+                    return label;
+                if (!gate.IsLocked)
+                    return "";
+                return string.IsNullOrEmpty(label) ? "刷门禁卡" : label;
+            }
+        }
+
+        public bool CanUse(OfficeSession session)
+        {
+            // 便签类（无 gate）：始终可看。门禁读卡器：仅门锁着时可刷。
+            if (gate == null)
+                return true;
+            return gate.IsLocked;
+        }
 
         void Awake()
         {
+            ResolveGateAndCard();
             if (ledRenderer == null)
             {
                 foreach (var r in GetComponentsInChildren<Renderer>(true))
@@ -55,6 +73,54 @@ namespace StealthPrototype
             }
             if (ledRenderer != null)
                 ledInstance = ledRenderer.material; // 实例材质做呼吸，避免改共享材质
+        }
+
+        void ResolveGateAndCard()
+        {
+            if (gate == null)
+            {
+                OfficeSession session = FindObjectOfType<OfficeSession>();
+                if (session != null && session.branchDoor != null)
+                    gate = session.branchDoor;
+            }
+
+            if (gate == null && IsCardReaderLabel())
+            {
+                OfficeDoor[] doors = FindObjectsOfType<OfficeDoor>();
+                float best = float.MaxValue;
+                for (int i = 0; i < doors.Length; i++)
+                {
+                    if (doors[i] == null || !doors[i].IsLocked)
+                        continue;
+                    float d = Vector3.Distance(transform.position, doors[i].transform.position);
+                    if (d < best)
+                    {
+                        best = d;
+                        gate = doors[i];
+                    }
+                }
+            }
+
+            if (card == null)
+            {
+                OfficeProp[] props = FindObjectsOfType<OfficeProp>();
+                for (int i = 0; i < props.Length; i++)
+                {
+                    if (props[i] != null && props[i].kind == OfficeProp.Kind.Key)
+                    {
+                        card = props[i];
+                        break;
+                    }
+                }
+            }
+        }
+
+        bool IsCardReaderLabel()
+        {
+            if (string.IsNullOrEmpty(label))
+                return false;
+            return label.IndexOf("门禁", System.StringComparison.Ordinal) >= 0
+                   || label.IndexOf("刷卡", System.StringComparison.Ordinal) >= 0;
         }
 
         void OnDestroy()
@@ -102,32 +168,39 @@ namespace StealthPrototype
 
         public void Use(OfficeSession session)
         {
-            bool hasCard = (session != null && session.HasKey) || (card != null && card.consumed);
+            ResolveGateAndCard();
 
-            if (gate && !hasCard)
+            // 无门的便签/纸条：优先纸页弹窗，否则字幕
+            if (gate == null)
             {
-                // 无卡：两声低鸣 4m，红灯闪一下，门不动；不弹「需要钥匙」
+                if (popup != null && StoryDirector.Active != null && StoryDirector.Active.PresentPickup(popup))
+                    return;
+                session?.Say(message, 4f);
+                return;
+            }
+
+            bool hasCard = (session != null && session.HasKey) || (card != null && card.consumed);
+            if (!hasCard)
+            {
+                // 无卡：两声低鸣 4m，红灯闪一下，门不动
                 flashUntil = Time.time + 0.25f;
-                if (ledInstance != null) ledInstance.color = lockedColor;
+                if (ledInstance != null)
+                    ledInstance.color = lockedColor;
                 StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, rejectNoiseRadius);
-                // 第二声错开一点，才是真的「两声低鸣」（同帧发射等于一声）
-                if (isActiveAndEnabled) StartCoroutine(SecondRejectBeep());
-                else StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, rejectNoiseRadius);
+                if (isActiveAndEnabled)
+                    StartCoroutine(SecondRejectBeep());
+                else
+                    StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, rejectNoiseRadius);
                 session?.Say("读卡器亮着红灯。（需要门禁卡）", 2f);
                 return;
             }
 
-            if (gate)
-            {
-                // 刷卡成功：一声「滴」6m + 绿灯 + 门开（Unlock 内部旋转门扇）
-                gate.Unlock();
-                StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, swipeNoiseRadius);
-            }
-            if (ledInstance != null) ledInstance.color = unlockedColor;
-            // 纸条/便签：优先用纸页弹窗阅读（StoryDirector），无弹窗绑定或已有模态时退回字幕。
-            if (gate == null && popup != null && StoryDirector.Active != null && StoryDirector.Active.PresentPickup(popup))
-                return;
-            session?.Say(message, 4f);
+            // 持卡：一声「滴」6m + 绿灯 + 门开
+            gate.Unlock();
+            StealthNoise.Emit(transform.position, StealthNoiseKind.DoorSwipe, false, this, swipeNoiseRadius);
+            if (ledInstance != null)
+                ledInstance.color = unlockedColor;
+            session?.Say(string.IsNullOrEmpty(message) ? "滴。门已打开。" : message, 4f);
         }
     }
 }

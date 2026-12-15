@@ -709,10 +709,7 @@ namespace StealthPrototype
 
         static Font LoadFont(string[] names)
         {
-            Font font = Font.CreateDynamicFontFromOSFont(names, 32);
-            if (font == null)
-                font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            return font;
+            return StealthPrototype.UI.UiFont.Get();
         }
 
         static Texture2D Grain()

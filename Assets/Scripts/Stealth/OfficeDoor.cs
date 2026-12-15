@@ -109,6 +109,9 @@ namespace StealthPrototype
                     found = transform.Find("Hinge");
                 if (found != null)
                     hinge = found;
+                else if (motion == DoorMotion.Slide)
+                    // 侧滑无合页时整扇门平移（GlassDoor 等根节点即门板）
+                    hinge = transform;
             }
 
             // 侧滑需要关闭态的位置作为基准
@@ -148,15 +151,15 @@ namespace StealthPrototype
         {
             if (hinge != null && !useLegacyHideWhenSwinging && motion == DoorMotion.Slide)
             {
-                // 侧滑：碰撞体与视觉都跟着门板走，保持启用
-                SetBlockedLegacy(true);
+                // 侧滑：视觉跟着门板走；打开即关掉通道碰撞，避免偏移轴/距离不对仍挡住
+                SetSlideCollidersEnabled(!open);
                 EnsureVisualsOn();
                 if (!hasClosedPos)
                 {
                     closedLocalPos = hinge.localPosition;
                     hasClosedPos = true;
                 }
-                Vector3 targetPos = closedLocalPos + (open ? slideLocalOffset : Vector3.zero);
+                Vector3 targetPos = closedLocalPos + (open ? ResolveSlideParentDelta() : Vector3.zero);
                 if (instant || !isActiveAndEnabled || swingDuration <= 0.0001f)
                 {
                     StopSwing();
@@ -209,6 +212,43 @@ namespace StealthPrototype
                 axisLocal = Vector3.up;
             axisLocal.Normalize();
             return Quaternion.AngleAxis(yaw, axisLocal) * closed;
+        }
+
+        /// <summary>
+        /// slideLocalOffset 是 hinge 本地位移；写入 localPosition 时要转到父级空间。
+        /// </summary>
+        Vector3 ResolveSlideParentDelta()
+        {
+            if (hinge == null)
+                return slideLocalOffset;
+
+            Vector3 worldDelta = hinge.TransformDirection(slideLocalOffset);
+            if (hinge.parent == null)
+                return worldDelta;
+            return hinge.parent.InverseTransformDirection(worldDelta);
+        }
+
+        /// <summary>
+        /// 侧滑门通道碰撞：打开关闭 blockers，并兜底处理门根上未登记的 Collider。
+        /// </summary>
+        void SetSlideCollidersEnabled(bool enabled)
+        {
+            if (blockers != null)
+            {
+                for (int i = 0; i < blockers.Length; i++)
+                {
+                    if (blockers[i] != null)
+                        blockers[i].enabled = enabled;
+                }
+            }
+
+            Collider[] all = GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].isTrigger)
+                    continue;
+                all[i].enabled = enabled;
+            }
         }
 
         IEnumerator SlideTo(Vector3 target)

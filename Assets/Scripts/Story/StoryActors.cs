@@ -46,7 +46,7 @@ namespace StealthPrototype
             nameplate = StealthNameplate.Ensure(
                 transform,
                 InteractPrompt,
-                new Vector3(0f, promptHeight, 0f),
+                ResolvePromptLocalOffset(),
                 labelColor);
             nameplate.SetVisible(false);
             RefreshPrompt(force: true);
@@ -57,15 +57,63 @@ namespace StealthPrototype
             RefreshPrompt(force: false);
         }
 
+        Vector3 ResolvePromptLocalOffset()
+        {
+            if (TryGetVisualBounds(out Bounds bounds))
+            {
+                Vector3 world = bounds.center + Vector3.up * (bounds.extents.y + 0.25f);
+                return transform.InverseTransformPoint(world);
+            }
+
+            return new Vector3(0f, promptHeight, 0f);
+        }
+
+        bool TryGetVisualBounds(out Bounds bounds)
+        {
+            bounds = new Bounds();
+            Renderer[] renderers = GetComponentsInChildren<Renderer>();
+            bool any = false;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null || !renderer.enabled)
+                    continue;
+                if (!any)
+                {
+                    bounds = renderer.bounds;
+                    any = true;
+                }
+                else
+                    bounds.Encapsulate(renderer.bounds);
+            }
+
+            return any;
+        }
+
         void EnsureCollider()
         {
+            // 根节点常与 FBX 子物体错位：碰撞体对齐可见模型，避免交互点落在空地/地下。
+            if (TryGetVisualBounds(out Bounds bounds))
+            {
+                CapsuleCollider capsule = GetComponent<CapsuleCollider>();
+                if (capsule == null)
+                    capsule = gameObject.AddComponent<CapsuleCollider>();
+                capsule.isTrigger = true;
+                capsule.center = transform.InverseTransformPoint(bounds.center);
+                float sy = Mathf.Max(0.001f, Mathf.Abs(transform.lossyScale.y));
+                float sxz = Mathf.Max(0.001f, Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.z)));
+                capsule.height = Mathf.Max(0.8f, bounds.size.y / sy);
+                capsule.radius = Mathf.Max(0.35f, Mathf.Max(bounds.extents.x, bounds.extents.z) * 0.35f / sxz);
+                return;
+            }
+
             if (GetComponentInChildren<Collider>() != null)
                 return;
 
-            CapsuleCollider capsule = gameObject.AddComponent<CapsuleCollider>();
-            capsule.height = 1.8f;
-            capsule.radius = 0.35f;
-            capsule.center = new Vector3(0f, 0.9f, 0f);
+            CapsuleCollider fallback = gameObject.AddComponent<CapsuleCollider>();
+            fallback.height = 1.8f;
+            fallback.radius = 0.35f;
+            fallback.center = new Vector3(0f, 0.9f, 0f);
         }
 
         void EnsureWhiteHighlight()

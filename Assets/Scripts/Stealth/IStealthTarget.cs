@@ -11,6 +11,8 @@ namespace StealthPrototype
         Vector3 WorldPosition { get; }
         Vector3 VisionPoint { get; }
         bool IsTargetable { get; }
+        /// <summary>下蹲慢行等安静姿态：近距察觉不会因此被吸引。</summary>
+        bool IsQuietStance { get; }
         void ReceiveHit(StealthHitInfo hit);
     }
 
