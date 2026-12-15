@@ -52,6 +52,31 @@ namespace StealthPrototype
         public LayerMask occlusionMask;
         public bool debugDraw = true;
 
+        [Header("视野范围显示（Inspector / Play Mode 实时调整）")]
+        [Tooltip("是否显示视野/听觉范围半透明区域")]
+        public bool showSenseRange = true;
+        [Tooltip("是否显示视野范围描线边框（默认关闭）")]
+        public bool showSenseOutline = false;
+        [Tooltip("是否显示敌人头顶名字（默认关闭）")]
+        public bool showNameplate = false;
+        [Tooltip("是否显示线索红线（调试用，默认关闭）")]
+        public bool showClueLine = false;
+        [Tooltip("是否在游戏画面中显示眼部到主角的掩体检测连线射线（默认关闭；Scene 视图始终可见）")]
+        public bool showSightRay = false;
+        [Tooltip("视野/感知范围颜色（直接修改即可在 Play Mode 实时生效）")]
+        public Color visionRangeColor = new Color(1f, 0.82f, 0.15f, 1f);
+        [Range(0f, 1f)]
+        [Tooltip("视野/感知范围透明度（0 = 全透明，1 = 不透明）")]
+        public float visionRangeAlpha = 0.32f;
+        [Tooltip("勾选后忽略上方自定义颜色，改用 EnemyProfile 中的默认配色")]
+        public bool useProfileVisionColor = false;
+
+        [Header("掩体射线检测（策划案 5.4 巡视射线）")]
+        [Tooltip("自动把 Default 层的实心墙体/门扇也纳入掩体遮挡检测（自动忽略自身、主角与拾取物）")]
+        public bool includeDefaultLayerAsCover = true;
+        [Tooltip("实时用射线按掩体裁剪视觉敌人的视野扇形，防止视野穿墙")]
+        public bool clipVisionConeByCover = true;
+
         public UnityEvent onConfirmed;
 
         public EnemyBehaviorState State { get; private set; }
@@ -139,19 +164,63 @@ namespace StealthPrototype
         float stunTimer;
         LineRenderer senseLine;
         LineRenderer clueLine;
+        LineRenderer sightRayLine;
         GameObject senseFill;
         Mesh senseMesh;
+        Material senseFillMaterial;
+        StealthNameplate nameplate;
+        bool lastNameplateVisible;
         float drawnRadius = -1f;
         float drawnAngle = -1f;
+
+        const int DiscSteps = 48;
+        const int SectorSteps = 48;
+        readonly Vector3[] discVerts = new Vector3[DiscSteps + 1];
+        readonly int[] discTris = new int[DiscSteps * 6];
+        readonly Vector3[] sectorVerts = new Vector3[SectorSteps + 2];
+        readonly int[] sectorTris = new int[SectorSteps * 6];
+        bool discTrisInitialized;
+        bool sectorTrisInitialized;
+
+        int EffectiveOcclusionMask
+        {
+            get
+            {
+                int mask = occlusionMask.value != 0
+                    ? occlusionMask.value
+                    : StealthVision.DefaultOcclusionMask;
+                if (includeDefaultLayerAsCover)
+                    mask |= 1 << 0;
+                return mask;
+            }
+        }
+
+        Transform TargetRoot
+        {
+            get
+            {
+                if (target is Component c)
+                    return c.transform;
+                if (targetComponent != null)
+                    return targetComponent.transform;
+                return null;
+            }
+        }
 
         void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
             propertyBlock = new MaterialPropertyBlock();
             if (occlusionMask.value == 0)
-                occlusionMask = LayerMask.GetMask(StealthLayers.Obstacle);
+                occlusionMask = StealthVision.DefaultOcclusionMask;
             if (profile != null)
                 Health = profile.maxHealth;
+        }
+
+        void OnDestroy()
+        {
+            if (senseMesh != null) Destroy(senseMesh);
+            if (senseFillMaterial != null) Destroy(senseFillMaterial);
         }
 
         void OnEnable()
@@ -184,9 +253,7 @@ namespace StealthPrototype
 
             EnterPatrol();
             IsReady = true;
-            string label = (profile != null ? profile.displayName : "敌人") + " " + instanceId;
-            Color color = profile != null ? profile.bodyColor : Color.red;
-            StealthNameplate.Ensure(transform, label, new Vector3(0f, 2.35f, 0f), color);
+            SyncNameplateVisibility(force: true);
             EnsureDebugLines();
         }
 
@@ -197,6 +264,12 @@ namespace StealthPrototype
                 StopAgent();
                 if (senseFill != null)
                     senseFill.SetActive(false);
+                if (senseLine != null)
+                    senseLine.enabled = false;
+                if (clueLine != null)
+                    clueLine.enabled = false;
+                if (sightRayLine != null)
+                    sightRayLine.enabled = false;
                 return;
             }
 
@@ -838,11 +911,7 @@ namespace StealthPrototype
 
         bool SegmentBlocked(Vector3 from, Vector3 to)
         {
-            Vector3 delta = to - from;
-            float distance = delta.magnitude;
-            if (distance <= 0.05f || occlusionMask.value == 0)
-                return false;
-            return Physics.Raycast(from, delta / distance, distance, occlusionMask, QueryTriggerInteraction.Ignore);
+            return StealthVision.IsSegmentBlocked(from, to, EffectiveOcclusionMask, transform, TargetRoot, out _);
         }
 
         bool IsVisible()
@@ -883,7 +952,9 @@ namespace StealthPrototype
                 targetPoint = target.VisionPoint,
                 maxDistance = profile.viewDistance,
                 fullViewAngle = profile.viewAngle,
-                occlusionMask = occlusionMask
+                occlusionMask = EffectiveOcclusionMask,
+                ignoreSelfRoot = transform,
+                ignoreTargetRoot = TargetRoot
             });
         }
 
@@ -1243,28 +1314,72 @@ namespace StealthPrototype
                 agent.ResetPath();
         }
 
+        void SyncNameplateVisibility(bool force = false)
+        {
+            if (!force && showNameplate == lastNameplateVisible)
+                return;
+            lastNameplateVisible = showNameplate;
+
+            if (showNameplate)
+            {
+                string label = (profile != null ? profile.displayName : "敌人") + " " + instanceId;
+                Color color = profile != null ? profile.bodyColor : Color.red;
+                nameplate = StealthNameplate.Ensure(transform, label, new Vector3(0f, 2.35f, 0f), color);
+                if (nameplate != null)
+                    nameplate.SetVisible(true);
+            }
+            else
+            {
+                if (nameplate == null)
+                {
+                    Transform existing = transform.Find("Nameplate");
+                    if (existing != null)
+                        nameplate = existing.GetComponent<StealthNameplate>();
+                }
+
+                if (nameplate != null)
+                    nameplate.SetVisible(false);
+            }
+        }
+
+        Color ResolveVisionFillColor()
+        {
+            Color baseCol = useProfileVisionColor && profile != null
+                ? profile.visionRangeColor
+                : visionRangeColor;
+            float alpha = useProfileVisionColor && profile != null
+                ? profile.visionRangeAlpha
+                : visionRangeAlpha;
+            return new Color(baseCol.r, baseCol.g, baseCol.b, Mathf.Clamp01(alpha * baseCol.a));
+        }
+
         void EnsureDebugLines()
         {
-            bool hearing = profile != null && profile.sense == EnemySenseKind.Hearing;
-            Color area = hearing
-                ? new Color(0.4f, 0.85f, 1f, 0.38f)
-                : new Color(1f, 0.82f, 0.15f, 0.42f);
-            senseLine = CreateLine("SenseLine", hearing
-                ? new Color(0.4f, 0.85f, 1f, 0.9f)
-                : new Color(1f, 0.82f, 0.2f, 0.95f));
+            Color area = ResolveVisionFillColor();
+            Color lineCol = new Color(area.r, area.g, area.b, 0.9f);
+            senseLine = CreateLine("SenseLine", lineCol);
+            senseLine.enabled = false;
             clueLine = CreateLine("ClueLine", new Color(1f, 0.35f, 0.25f, 0.95f));
+            clueLine.enabled = false;
+            sightRayLine = CreateLine("SightRayLine", new Color(0.2f, 0.95f, 0.45f, 0.9f));
+            sightRayLine.loop = false;
+            sightRayLine.widthMultiplier = 0.04f;
+            sightRayLine.enabled = false;
+
             senseFill = new GameObject("SenseFill");
             senseFill.layer = 2;
             senseFill.transform.SetParent(transform, false);
             senseFill.transform.localPosition = new Vector3(0f, 0.06f, 0f);
             senseMesh = new Mesh { name = "SenseFill" };
+            senseMesh.MarkDynamic();
             MeshFilter filter = senseFill.AddComponent<MeshFilter>();
             filter.sharedMesh = senseMesh;
             MeshRenderer renderer = senseFill.AddComponent<MeshRenderer>();
             Shader shader = Shader.Find("Sprites/Default");
             if (shader == null)
                 shader = Shader.Find("Unlit/Color");
-            renderer.sharedMaterial = new Material(shader) { color = area };
+            senseFillMaterial = new Material(shader) { color = area };
+            renderer.sharedMaterial = senseFillMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
         }
@@ -1272,6 +1387,7 @@ namespace StealthPrototype
         LineRenderer CreateLine(string lineName, Color color)
         {
             var go = new GameObject(lineName);
+            go.layer = 2;
             go.transform.SetParent(transform, false);
             var line = go.AddComponent<LineRenderer>();
             line.useWorldSpace = true;
@@ -1288,28 +1404,49 @@ namespace StealthPrototype
 
         void UpdateDebugLines()
         {
+            SyncNameplateVisibility();
+
             if (senseLine == null)
                 return;
-            bool show = debugDraw && !IsDead && profile != null;
-            senseLine.enabled = show;
+
+            bool show = debugDraw && showSenseRange && !IsDead && profile != null;
+            senseLine.enabled = show && showSenseOutline;
             if (senseFill != null)
                 senseFill.SetActive(show);
-            clueLine.enabled = debugDraw && HasClue && !IsDead;
+            clueLine.enabled = debugDraw && showClueLine && HasClue && !IsDead;
+
+            // 实时应用 Inspector 中的视野颜色与透明度
+            if (senseFillMaterial != null)
+            {
+                Color fillCol = ResolveVisionFillColor();
+                senseFillMaterial.color = fillCol;
+                if (showSenseOutline)
+                {
+                    Color outlineCol = new Color(fillCol.r, fillCol.g, fillCol.b, Mathf.Clamp01(fillCol.a + 0.45f));
+                    senseLine.startColor = outlineCol;
+                    senseLine.endColor = outlineCol;
+                }
+            }
+
+            UpdateSightRayVisual();
+
             if (!show)
                 return;
 
             if (profile.sense == EnemySenseKind.Hearing)
             {
-                DrawCircle(senseLine, transform.position, profile.hearRadius, 40);
                 FillDisc(profile.hearRadius);
+                if (showSenseOutline)
+                    DrawCircle(senseLine, transform.position, profile.hearRadius, DiscSteps);
             }
             else
             {
-                DrawArc(senseLine, profile.viewDistance, profile.viewAngle, 24);
                 FillSector(profile.viewDistance, profile.viewAngle);
+                if (showSenseOutline)
+                    DrawClippedSectorOutline(senseLine);
             }
 
-            if (HasClue)
+            if (clueLine.enabled)
             {
                 clueLine.loop = false;
                 clueLine.positionCount = 2;
@@ -1318,67 +1455,142 @@ namespace StealthPrototype
             }
         }
 
+        void UpdateSightRayVisual()
+        {
+            if (sightRayLine == null)
+                return;
+
+            bool showRay = showSightRay && !IsDead && profile != null && profile.sense == EnemySenseKind.Vision
+                && target != null && target.IsTargetable;
+            sightRayLine.enabled = showRay;
+            if (!showRay)
+                return;
+
+            sightRayLine.positionCount = 2;
+            sightRayLine.SetPosition(0, EyePosition);
+            sightRayLine.SetPosition(1, LastVision.rayEnd);
+
+            Color rayCol;
+            if (LastVision.reason == VisionBlockReason.Visible)
+                rayCol = new Color(1f, 0.22f, 0.18f, 0.92f);
+            else if (LastVision.blocked)
+                rayCol = new Color(0.22f, 0.92f, 0.45f, 0.85f);
+            else
+                rayCol = new Color(1f, 0.9f, 0.35f, 0.4f);
+
+            sightRayLine.startColor = rayCol;
+            sightRayLine.endColor = rayCol;
+        }
+
         void FillDisc(float radius)
         {
             if (senseMesh == null || Mathf.Approximately(drawnRadius, radius) && drawnAngle < 0f)
                 return;
             drawnRadius = radius;
             drawnAngle = -1f;
-            const int steps = 40;
-            var vertices = new Vector3[steps + 1];
-            var triangles = new int[steps * 6];
-            vertices[0] = Vector3.zero;
-            for (int i = 0; i < steps; i++)
+
+            discVerts[0] = Vector3.zero;
+            for (int i = 0; i < DiscSteps; i++)
             {
-                float t = i / (float)steps * Mathf.PI * 2f;
-                vertices[i + 1] = new Vector3(Mathf.Cos(t) * radius, 0f, Mathf.Sin(t) * radius);
-                int next = i + 1 == steps ? 1 : i + 2;
-                int o = i * 6;
-                triangles[o] = 0;
-                triangles[o + 1] = i + 1;
-                triangles[o + 2] = next;
-                triangles[o + 3] = 0;
-                triangles[o + 4] = next;
-                triangles[o + 5] = i + 1;
+                float t = i / (float)DiscSteps * Mathf.PI * 2f;
+                discVerts[i + 1] = new Vector3(Mathf.Cos(t) * radius, 0f, Mathf.Sin(t) * radius);
+            }
+
+            if (!discTrisInitialized)
+            {
+                for (int i = 0; i < DiscSteps; i++)
+                {
+                    int next = i + 1 == DiscSteps ? 1 : i + 2;
+                    int o = i * 6;
+                    discTris[o] = 0;
+                    discTris[o + 1] = i + 1;
+                    discTris[o + 2] = next;
+                    discTris[o + 3] = 0;
+                    discTris[o + 4] = next;
+                    discTris[o + 5] = i + 1;
+                }
+                discTrisInitialized = true;
             }
 
             senseMesh.Clear();
-            senseMesh.vertices = vertices;
-            senseMesh.triangles = triangles;
+            senseMesh.vertices = discVerts;
+            senseMesh.triangles = discTris;
             senseMesh.RecalculateBounds();
         }
 
         void FillSector(float radius, float fullAngle)
         {
-            if (senseMesh == null || Mathf.Approximately(drawnRadius, radius) && Mathf.Approximately(drawnAngle, fullAngle))
+            if (senseMesh == null)
                 return;
+
+            bool needsStaticSkip = !clipVisionConeByCover
+                && Mathf.Approximately(drawnRadius, radius)
+                && Mathf.Approximately(drawnAngle, fullAngle);
+            if (needsStaticSkip)
+                return;
+
             drawnRadius = radius;
             drawnAngle = fullAngle;
-            const int steps = 28;
-            var vertices = new Vector3[steps + 2];
-            var triangles = new int[steps * 6];
-            vertices[0] = Vector3.zero;
-            for (int i = 0; i <= steps; i++)
+
+            Vector3 rayOrigin = EyePosition;
+            int mask = EffectiveOcclusionMask;
+            Transform targetRoot = TargetRoot;
+
+            sectorVerts[0] = Vector3.zero;
+            for (int i = 0; i <= SectorSteps; i++)
             {
-                float yaw = Mathf.Lerp(-fullAngle * 0.5f, fullAngle * 0.5f, i / (float)steps);
-                vertices[i + 1] = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * radius;
+                float yaw = Mathf.Lerp(-fullAngle * 0.5f, fullAngle * 0.5f, i / (float)SectorSteps);
+                Vector3 localDir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                float dist = radius;
+
+                if (clipVisionConeByCover)
+                {
+                    Vector3 worldDir = transform.TransformDirection(localDir);
+                    worldDir.y = 0f;
+                    if (worldDir.sqrMagnitude > 0.0001f)
+                    {
+                        worldDir.Normalize();
+                        if (StealthVision.RaycastObstacle(rayOrigin, worldDir, radius, mask, transform, targetRoot, out RaycastHit hit))
+                            dist = Mathf.Max(0.15f, hit.distance);
+                    }
+                }
+
+                sectorVerts[i + 1] = localDir * dist;
             }
 
-            for (int i = 0; i < steps; i++)
+            if (!sectorTrisInitialized)
             {
-                int o = i * 6;
-                triangles[o] = 0;
-                triangles[o + 1] = i + 1;
-                triangles[o + 2] = i + 2;
-                triangles[o + 3] = 0;
-                triangles[o + 4] = i + 2;
-                triangles[o + 5] = i + 1;
+                for (int i = 0; i < SectorSteps; i++)
+                {
+                    int o = i * 6;
+                    sectorTris[o] = 0;
+                    sectorTris[o + 1] = i + 1;
+                    sectorTris[o + 2] = i + 2;
+                    sectorTris[o + 3] = 0;
+                    sectorTris[o + 4] = i + 2;
+                    sectorTris[o + 5] = i + 1;
+                }
+                sectorTrisInitialized = true;
             }
 
             senseMesh.Clear();
-            senseMesh.vertices = vertices;
-            senseMesh.triangles = triangles;
+            senseMesh.vertices = sectorVerts;
+            senseMesh.triangles = sectorTris;
             senseMesh.RecalculateBounds();
+        }
+
+        void DrawClippedSectorOutline(LineRenderer line)
+        {
+            if (senseFill == null)
+                return;
+            line.loop = false;
+            line.positionCount = SectorSteps + 3;
+            Transform fillTr = senseFill.transform;
+            Vector3 originWorld = fillTr.TransformPoint(sectorVerts[0]) + Vector3.up * 0.02f;
+            line.SetPosition(0, originWorld);
+            for (int i = 0; i <= SectorSteps; i++)
+                line.SetPosition(i + 1, fillTr.TransformPoint(sectorVerts[i + 1]) + Vector3.up * 0.02f);
+            line.SetPosition(SectorSteps + 2, originWorld);
         }
 
         void DrawCircle(LineRenderer line, Vector3 center, float radius, int segments)
@@ -1392,18 +1604,24 @@ namespace StealthPrototype
             }
         }
 
-        void DrawArc(LineRenderer line, float radius, float fullAngle, int segments)
+        void OnDrawGizmos()
         {
-            line.loop = false;
-            line.positionCount = segments + 2;
-            line.SetPosition(0, transform.position + Vector3.up * 0.08f);
-            float start = -fullAngle * 0.5f;
-            for (int i = 0; i <= segments; i++)
-            {
-                float yaw = start + fullAngle * (i / (float)segments);
-                Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * transform.forward;
-                line.SetPosition(i + 1, transform.position + Vector3.up * 0.08f + dir.normalized * radius);
-            }
+            if (!Application.isPlaying || IsDead || profile == null || profile.sense != EnemySenseKind.Vision)
+                return;
+            if (target == null || !target.IsTargetable || !LastVision.inRange)
+                return;
+
+            // Scene 视图可视化眼部到主角的掩体巡视射线（红=看见，绿=被掩体遮挡）
+            if (LastVision.reason == VisionBlockReason.Visible)
+                Gizmos.color = new Color(1f, 0.2f, 0.18f, 0.9f);
+            else if (LastVision.blocked)
+                Gizmos.color = new Color(0.2f, 0.95f, 0.45f, 0.85f);
+            else
+                Gizmos.color = new Color(1f, 0.9f, 0.35f, 0.35f);
+
+            Gizmos.DrawLine(EyePosition, LastVision.rayEnd);
+            if (LastVision.blocked)
+                Gizmos.DrawWireSphere(LastVision.rayEnd, 0.12f);
         }
 
         void OnDrawGizmosSelected()

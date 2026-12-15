@@ -19,7 +19,44 @@ namespace StealthPrototype.Items
         public bool useBuiltInHud = true;
         public bool showHitVignette = true;
 
+<<<<<<< Updated upstream
+=======
+        [Header("道具框配色")]
+        [Tooltip("未选中槽位底色")]
+        public Color slotBgColor = new Color(0.07f, 0.12f, 0.16f, 0.84f);
+        [Tooltip("选中槽位底色")]
+        public Color slotSelectedBgColor = new Color(0.12f, 0.22f, 0.28f, 0.92f);
+        [Tooltip("未选中槽位边框")]
+        public Color slotBorderColor = new Color(0.28f, 0.48f, 0.56f, 0.72f);
+        [Tooltip("选中槽位边框")]
+        public Color slotSelectedBorderColor = new Color(0.95f, 0.78f, 0.28f, 1f);
+
+        [Header("数字键位配色")]
+        public Color keyBgColor = new Color(0.11f, 0.17f, 0.22f, 0.85f);
+        public Color keySelectedBgColor = new Color(0.92f, 0.75f, 0.25f, 0.95f);
+        public Color keyBorderColor = new Color(0.32f, 0.52f, 0.60f, 0.7f);
+        public Color keySelectedBorderColor = new Color(1f, 0.93f, 0.65f, 1f);
+        public Color keyTextColor = new Color(0.84f, 0.92f, 0.96f, 1f);
+        public Color keySelectedTextColor = new Color(0.08f, 0.08f, 0.10f, 1f);
+
+        [Header("文字与角标配色")]
+        public Color quantityBgColor = new Color(0.05f, 0.08f, 0.11f, 0.95f);
+        public Color quantityTextColor = new Color(0.98f, 0.92f, 0.70f, 1f);
+        public Color itemNameTextColor = new Color(0.90f, 0.95f, 0.97f, 0.95f);
+        public Color emptySlotTextColor = new Color(0.55f, 0.65f, 0.70f, 0.55f);
+        public Color stateTextColor = new Color(0.45f, 0.92f, 1f, 0.95f);
+        public Color toastBgColor = new Color(0.06f, 0.11f, 0.15f, 0.78f);
+        public Color toastTextColor = new Color(0.95f, 0.94f, 0.80f, 1f);
+
+        [Header("低血量边缘红框配置（受击 3 次后出现，6 次死亡）")]
+        public Color hitFrameColor = new Color(0.84f, 0.05f, 0.07f, 1f);
+        [Range(0f, 1f)] public float hitFrameMinAlpha = 0.46f;
+        [Range(0f, 1f)] public float hitFrameMaxAlpha = 0.85f;
+        public float hitFramePulseSpeed = 3.2f;
+
+>>>>>>> Stashed changes
         Texture2D whiteTex;
+        Texture2D redFrameTex;
         GUIStyle keyStyle;
         GUIStyle badgeStyle;
         GUIStyle nameStyle;
@@ -43,6 +80,8 @@ namespace StealthPrototype.Items
         {
             if (whiteTex != null)
                 Destroy(whiteTex);
+            if (redFrameTex != null)
+                Destroy(redFrameTex);
         }
 
         public bool ContainsScreenPoint(Vector2 guiPoint)
@@ -174,33 +213,46 @@ namespace StealthPrototype.Items
                     GUI.Label(stRect, slot.state.ToChineseLabel(), stateStyle);
                 }
 
-                // 支持直接鼠标点击槽位切换选中
+                // 支持直接鼠标点击槽位切换/取消选中
                 if (GUI.Button(boxRect, GUIContent.none, GUIStyle.none))
-                    controller.SelectSlot(i);
+                    controller.ToggleOrSelectSlot(i);
             }
         }
 
-        // ==================== 2. 受击红框特效（策划案 5.2 & 5.7） ====================
+        // ==================== 2. 受击红框特效（受击 3 次后出现半透明红色围框，6 次死亡） ====================
 
         void DrawHitRedFrame()
         {
             PrototypePlayerController player = controller.player;
-            if (player == null || !player.UsesHealth || player.IsDead)
+            if (player == null || player.IsDead || !player.IsLowHealthWarning)
                 return;
 
-            float missing = Mathf.Clamp01((player.maxHealth - player.Health) / Mathf.Max(0.01f, player.maxHealth));
-            if (missing <= 0.01f)
-                return;
+            int hits = player.HitsTaken;
+            int threshold = Mathf.Max(1, player.lowHealthHitThreshold);
+            float maxHits = Mathf.Max(threshold + 1f, player.MaxHits);
+            float severity = Mathf.Clamp01((hits - threshold) / Mathf.Max(1f, (maxHits - 1f) - threshold));
 
-            float pulse = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 4.5f);
-            float alpha = Mathf.Clamp01((0.18f + missing * 0.42f) * pulse);
-            float thickness = Mathf.Lerp(14f, 32f, missing);
-            Color c = new Color(0.78f, 0.06f, 0.08f, alpha);
+            float pulseFreq = Mathf.Lerp(hitFramePulseSpeed, hitFramePulseSpeed * 1.65f, severity);
+            float pulse = 0.84f + 0.16f * Mathf.Sin(Time.unscaledTime * pulseFreq);
+            float baseAlpha = Mathf.Lerp(hitFrameMinAlpha, hitFrameMaxAlpha, severity);
+            float alpha = Mathf.Clamp01(baseAlpha * hitFrameColor.a * pulse);
 
-            DrawSolidRect(new Rect(0f, 0f, Screen.width, thickness), c);
-            DrawSolidRect(new Rect(0f, Screen.height - thickness, Screen.width, thickness), c);
-            DrawSolidRect(new Rect(0f, thickness, thickness, Screen.height - thickness * 2f), c);
-            DrawSolidRect(new Rect(Screen.width - thickness, thickness, thickness, Screen.height - thickness * 2f), c);
+            if (redFrameTex != null)
+            {
+                Color prev = GUI.color;
+                GUI.color = new Color(hitFrameColor.r, hitFrameColor.g, hitFrameColor.b, alpha);
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), redFrameTex, ScaleMode.StretchToFill, true);
+                GUI.color = prev;
+            }
+            else
+            {
+                float thickness = Mathf.Lerp(18f, 34f, severity);
+                Color c = new Color(hitFrameColor.r, hitFrameColor.g, hitFrameColor.b, alpha * 0.7f);
+                DrawSolidRect(new Rect(0f, 0f, Screen.width, thickness), c);
+                DrawSolidRect(new Rect(0f, Screen.height - thickness, Screen.width, thickness), c);
+                DrawSolidRect(new Rect(0f, thickness, thickness, Screen.height - thickness * 2f), c);
+                DrawSolidRect(new Rect(Screen.width - thickness, thickness, thickness, Screen.height - thickness * 2f), c);
+            }
         }
 
         // ==================== 3. 道具规则怪谈弹窗（策划案 5.7） ====================
@@ -314,6 +366,8 @@ namespace StealthPrototype.Items
             whiteTex.SetPixel(0, 0, Color.white);
             whiteTex.Apply();
 
+            redFrameTex = BuildRedFrameTexture();
+
             Font font = Font.CreateDynamicFontFromOSFont(
                 new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "Arial" }, 16);
 
@@ -401,6 +455,45 @@ namespace StealthPrototype.Items
             scanLabelStyle.normal.textColor = new Color(0.85f, 0.97f, 1f, 1f);
 
             stylesReady = true;
+        }
+
+        static Texture2D BuildRedFrameTexture()
+        {
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "LowHealthRedFrame",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            const float edgeBand = 0.14f;
+            const float rimBand = 0.018f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float v = (y + 0.5f) / size;
+                float dy = Mathf.Min(v, 1f - v);
+                float ay = Mathf.Clamp01(1f - dy / edgeBand);
+                float ayCurve = ay * ay;
+
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size;
+                    float dx = Mathf.Min(u, 1f - u);
+                    float ax = Mathf.Clamp01(1f - dx / edgeBand);
+                    float axCurve = ax * ax;
+
+                    float vignette = 1f - (1f - axCurve) * (1f - ayCurve);
+                    float minEdge = Mathf.Min(dx, dy);
+                    float rim = Mathf.Clamp01(1f - minEdge / rimBand) * 0.28f;
+                    float a = Mathf.Clamp01(vignette * 0.85f + rim);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+
+            tex.Apply();
+            return tex;
         }
     }
 }

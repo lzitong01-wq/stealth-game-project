@@ -42,6 +42,12 @@ namespace StealthPrototype.Items
         public bool enableLeftClickUse = true;
         public KeyCode alternateUseKey = KeyCode.G;
         public KeyCode qteKey = KeyCode.F;
+        [Tooltip("再次按下已选中的 1/2/3 键时取消选中并隐藏范围预览")]
+        public bool allowToggleDeselect = true;
+        [Tooltip("右键取消选中当前道具并隐藏范围预览")]
+        public bool deselectOnRightClick = true;
+        [Tooltip("勾选后每次使用道具完毕都会自动取消选中，需再次按 1/2/3")]
+        public bool deselectAfterUse;
 
         [Header("慢动作 QTE（策划案 3.2）")]
         public bool enableQteOnConfirm = true;
@@ -50,7 +56,8 @@ namespace StealthPrototype.Items
         public float qteCooldown = 8f;
 
         public ItemRuntimeSlot[] Slots { get; private set; }
-        public int SelectedSlot { get; private set; }
+        public int SelectedSlot { get; private set; } = -1;
+        public bool HasSelectedSlot => Slots != null && SelectedSlot >= 0 && SelectedSlot < Slots.Length;
         public ItemDefinition ActivePopupItem { get; private set; }
         public bool HasOpenPopup => ActivePopupItem != null;
         public bool IsVisionScanActive => Time.time < visionScanUntil;
@@ -78,7 +85,7 @@ namespace StealthPrototype.Items
         {
             Instance = this;
             savedFixedDeltaTime = Time.fixedDeltaTime;
-            obstacleMask = LayerMask.GetMask(StealthLayers.Obstacle);
+            obstacleMask = StealthVision.DefaultOcclusionMask;
 
             if (session == null)
                 session = GetComponent<OfficeSession>();
@@ -105,6 +112,15 @@ namespace StealthPrototype.Items
             pool = new ItemEntityPool(poolRoot);
 
             ApplyStartingLoadout();
+<<<<<<< Updated upstream
+=======
+            SelectedSlot = -1;
+
+            ItemRangePreview preview = GetComponent<ItemRangePreview>();
+            if (preview == null)
+                preview = gameObject.AddComponent<ItemRangePreview>();
+            preview.controller = this;
+>>>>>>> Stashed changes
         }
 
         void OnEnable()
@@ -159,9 +175,19 @@ namespace StealthPrototype.Items
             if (player == null || player.IsDead)
                 return;
 
-            if (Input.GetKeyDown(KeyCode.Alpha1)) SelectSlot(0);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) SelectSlot(1);
-            if (Input.GetKeyDown(KeyCode.Alpha3)) SelectSlot(2);
+            if (Input.GetKeyDown(KeyCode.Alpha1)) ToggleOrSelectSlot(0);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) ToggleOrSelectSlot(1);
+            if (Input.GetKeyDown(KeyCode.Alpha3)) ToggleOrSelectSlot(2);
+
+            if (HasSelectedSlot && ((deselectOnRightClick && Input.GetMouseButtonDown(1)) || Input.GetKeyDown(KeyCode.Escape)))
+            {
+                DeselectSlot();
+                return;
+            }
+
+            // 未按下 1/2/3 选中道具时，不允许使用道具，也不显示范围和效果
+            if (!HasSelectedSlot)
+                return;
 
             bool pressedUse = Input.GetKeyDown(alternateUseKey);
             if (!pressedUse && enableLeftClickUse && Input.GetMouseButtonDown(0))
@@ -200,10 +226,51 @@ namespace StealthPrototype.Items
         public void SelectSlot(int index)
         {
             if (Slots == null || index < 0 || index >= Slots.Length)
+            {
+                DeselectSlot();
                 return;
+            }
+
+            if (Slots[index] == null || Slots[index].IsEmpty)
+            {
+                DeselectSlot();
+                return;
+            }
 
             SelectedSlot = index;
             ItemSignals.RaiseSlotSelected(index, Slots[index]);
+        }
+
+        public void ToggleOrSelectSlot(int index)
+        {
+            if (Slots == null || index < 0 || index >= Slots.Length)
+            {
+                DeselectSlot();
+                return;
+            }
+
+            if (allowToggleDeselect && SelectedSlot == index)
+            {
+                DeselectSlot();
+                return;
+            }
+
+            if (Slots[index] == null || Slots[index].IsEmpty)
+            {
+                DeselectSlot();
+                return;
+            }
+
+            SelectedSlot = index;
+            ItemSignals.RaiseSlotSelected(index, Slots[index]);
+        }
+
+        public void DeselectSlot()
+        {
+            if (SelectedSlot == -1)
+                return;
+            SelectedSlot = -1;
+            ItemSignals.RaiseSlotSelected(-1, null);
         }
 
         public ItemRuntimeSlot GetSlot(int index)
@@ -366,7 +433,11 @@ namespace StealthPrototype.Items
             }
 
             if (ok)
+            {
                 nextUseTime = Time.time + Mathf.Max(0.15f, def.cooldown);
+                if (slotIndex == SelectedSlot && (slot.IsEmpty || deselectAfterUse))
+                    DeselectSlot();
+            }
 
             return ok;
         }
@@ -379,10 +450,11 @@ namespace StealthPrototype.Items
             Vector3 targetPos = player.transform.position + forward * def.throwDistance;
             targetPos.y = player.transform.position.y + 0.08f;
 
-            if (obstacleMask != 0 && Physics.Raycast(startPos, forward, out RaycastHit wallHit, def.throwDistance, obstacleMask, QueryTriggerInteraction.Ignore))
+            if (StealthVision.RaycastObstacle(startPos, forward, def.throwDistance, obstacleMask, player.transform, null, out RaycastHit wallHit))
                 targetPos = wallHit.point - forward * 0.14f;
 
-            if (Physics.Raycast(targetPos + Vector3.up * 2.5f, Vector3.down, out RaycastHit groundHit, 5f, ~0, QueryTriggerInteraction.Ignore))
+            int groundMask = ~LayerMask.GetMask(StealthLayers.Player, StealthLayers.Enemy, "Ignore Raycast", "Water", "UI");
+            if (Physics.Raycast(targetPos + Vector3.up * 2.5f, Vector3.down, out RaycastHit groundHit, 5f, groundMask, QueryTriggerInteraction.Ignore))
                 targetPos.y = groundHit.point.y + 0.08f;
 
             slot.ConsumeOne();
@@ -406,10 +478,11 @@ namespace StealthPrototype.Items
 
             // 前方有墙时缩短放置距离
             Vector3 origin = player.transform.position + Vector3.up * 0.6f;
-            if (obstacleMask != 0 && Physics.Raycast(origin, forward, out RaycastHit wallHit, def.placeForwardDistance, obstacleMask, QueryTriggerInteraction.Ignore))
+            if (StealthVision.RaycastObstacle(origin, forward, def.placeForwardDistance, obstacleMask, player.transform, null, out RaycastHit wallHit))
                 placePos = wallHit.point - forward * 0.25f;
 
-            if (Physics.Raycast(placePos + Vector3.up * 2f, Vector3.down, out RaycastHit groundHit, 4f, ~0, QueryTriggerInteraction.Ignore))
+            int groundMask = ~LayerMask.GetMask(StealthLayers.Player, StealthLayers.Enemy, "Ignore Raycast", "Water", "UI");
+            if (Physics.Raycast(placePos + Vector3.up * 2f, Vector3.down, out RaycastHit groundHit, 4f, groundMask, QueryTriggerInteraction.Ignore))
                 placePos.y = groundHit.point.y + 0.06f;
             else
                 placePos.y = player.transform.position.y + 0.06f;
@@ -461,7 +534,7 @@ namespace StealthPrototype.Items
                     continue;
                 if (Vector3.Angle(forward, to) > def.coneHalfAngle)
                     continue;
-                if (obstacleMask != 0 && Physics.Raycast(origin, to / dist, dist, obstacleMask, QueryTriggerInteraction.Ignore))
+                if (StealthVision.RaycastObstacle(origin, to / dist, dist, obstacleMask, player.transform, enemy.transform, out _))
                     continue;
 
                 enemy.ApplyDisable(def.effectDuration, true);
@@ -738,7 +811,7 @@ namespace StealthPrototype.Items
             }
 
             ApplyStartingLoadout();
-            SelectSlot(0);
+            DeselectSlot();
         }
 
         void ApplyStartingLoadout()

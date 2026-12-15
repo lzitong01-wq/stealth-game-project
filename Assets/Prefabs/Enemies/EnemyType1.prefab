@@ -299,6 +299,16 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   debugDraw: 1
+  showSenseRange: 1
+  showSenseOutline: 0
+  showNameplate: 0
+  showClueLine: 0
+  showSightRay: 0
+  visionRangeColor: {r: 0.4, g: 0.85, b: 1, a: 1}
+  visionRangeAlpha: 0.3
+  useProfileVisionColor: 0
+  includeDefaultLayerAsCover: 1
+  clipVisionConeByCover: 1
   onConfirmed:
     m_PersistentCalls:
       m_Calls: []

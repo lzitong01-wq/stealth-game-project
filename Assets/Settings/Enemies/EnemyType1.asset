@@ -44,3 +44,5 @@ MonoBehaviour:
   backstabRearAngle: 120
   backstabDamage: 100
   bodyColor: {r: 0.42, g: 0.18, b: 0.62, a: 1}
+  visionRangeColor: {r: 0.4, g: 0.85, b: 1, a: 1}
+  visionRangeAlpha: 0.3

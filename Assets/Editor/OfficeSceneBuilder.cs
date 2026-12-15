@@ -202,7 +202,8 @@ namespace StealthPrototype.EditorTools
             controller.height = 1.8f;
             controller.center = new Vector3(0f, 0.9f, 0f);
             PrototypePlayerController player = playerGo.AddComponent<PrototypePlayerController>();
-            player.maxHealth = 3f;
+            player.maxHealth = 6f;
+            player.lowHealthHitThreshold = 3;
             player.sprintSpeed = 6.5f;
             playerGo.AddComponent<PrototypeSenseAdapter>();
             // 合并进来的动作系统：接管玩家骨架姿态（六态状态机 + 过渡），移动仍由上面的控制器负责

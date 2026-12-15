@@ -56,5 +56,12 @@ namespace StealthPrototype
         public float backstabRearAngle = 120f;
         public float backstabDamage = 100f;
         public Color bodyColor = new Color(0.45f, 0.18f, 0.55f);
+
+        [Header("视野范围默认显示")]
+        [Tooltip("视野/听觉范围默认颜色（当 EnemyAgent 勾选「使用 Profile 配色」时生效）")]
+        public Color visionRangeColor = new Color(1f, 0.82f, 0.15f, 1f);
+        [Range(0f, 1f)]
+        [Tooltip("视野/听觉范围默认透明度")]
+        public float visionRangeAlpha = 0.32f;
     }
 }

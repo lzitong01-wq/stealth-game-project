@@ -41,11 +41,7 @@ namespace StealthPrototype
                 visible = false;
             GUILayout.EndHorizontal();
             GUILayout.Label(session.Objective, body);
-            string health = session.player != null && session.player.UsesHealth
-                ? "    血 " + session.player.Health.ToString("0")
-                : "";
             GUILayout.Label("记录 " + (session.HasRecord ? "已取得" : "未取得")
-                + health
                 + "    受击 " + session.HitCount, body);
             GUILayout.Label(string.IsNullOrEmpty(vault)
                 ? "E 交互  Ctrl 蹲下  Space 翻滚  1/2/3 选道具  左键/G 用道具  Q 扔杂物  Shift 疾跑  R 重置"

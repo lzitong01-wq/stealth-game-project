@@ -58,8 +58,10 @@ namespace StealthPrototype
         [Header("受击")]
         [Tooltip("累计受击达到这个次数后死亡。0 表示只播放受击，不进入死亡。maxHealth 大于 0 时改用血量。")]
         public int hitsToDie;
-        [Tooltip("大于 0 时启用血量。行政处测试关为 3。")]
-        public float maxHealth;
+        [Tooltip("大于 0 时启用血量（默认 6，即受击 6 次死亡）。")]
+        public float maxHealth = 6f;
+        [Tooltip("累计受击达到该次数（含）后显示低血量边缘红框（默认 3 次）。")]
+        public int lowHealthHitThreshold = 3;
         public UnityEvent onHit;
 
         public Transform body;
@@ -71,6 +73,9 @@ namespace StealthPrototype
         public bool HeadBlocked => Time.time < headBlockedUntil;
         public bool UsesHealth => maxHealth > 0.01f;
         public float Health { get; private set; }
+        public int HitsTaken => UsesHealth ? Mathf.RoundToInt(Mathf.Max(0f, maxHealth - Health)) : hitsTaken;
+        public float MaxHits => UsesHealth ? Mathf.Max(1f, maxHealth) : Mathf.Max(1f, hitsToDie);
+        public bool IsLowHealthWarning => !dead && HitsTaken >= Mathf.Max(1, lowHealthHitThreshold);
         public string VaultPrompt { get; private set; }
         public string VaultDebug { get; private set; }
         public float VaultPose01 { get; private set; }
