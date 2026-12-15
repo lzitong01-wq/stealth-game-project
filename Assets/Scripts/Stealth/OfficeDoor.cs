@@ -30,7 +30,23 @@ namespace StealthPrototype
         [Tooltip("勾选后：旋转模式下仍用 blockers/visuals 显隐（一般保持关闭）。")]
         public bool useLegacyHideWhenSwinging;
 
+        public enum DoorMotion
+        {
+            /// <summary>绕合页旋转（适用于正常门扇）。</summary>
+            Swing = 0,
+            /// <summary>沿 hinge 本地 X 侧滑（适用于整面墙板/卷帘式的宽门）。</summary>
+            Slide = 1
+        }
+
+        [Header("侧滑开门（宽墙板用）")]
+        [Tooltip("Swing=旋转；Slide=侧滑。宽墙板旋转会扫过房间，应选 Slide。")]
+        public DoorMotion motion = DoorMotion.Swing;
+        [Tooltip("侧滑位移（hinge 本地坐标，米）。默认沿 +X 滑出一扇门宽。")]
+        public Vector3 slideLocalOffset = new Vector3(6.31f, 0f, 0f);
+
         bool isOpen;
+        Vector3 closedLocalPos;
+        bool hasClosedPos;
 
         public bool IsLocked => locked;
         public bool IsOpen => isOpen;
@@ -86,13 +102,21 @@ namespace StealthPrototype
 
         void EnsureHinge()
         {
-            if (hinge != null)
-                return;
-            Transform found = transform.Find("hinge");
-            if (found == null)
-                found = transform.Find("Hinge");
-            if (found != null)
-                hinge = found;
+            if (hinge == null)
+            {
+                Transform found = transform.Find("hinge");
+                if (found == null)
+                    found = transform.Find("Hinge");
+                if (found != null)
+                    hinge = found;
+            }
+
+            // 侧滑需要关闭态的位置作为基准
+            if (!hasClosedPos && hinge != null)
+            {
+                closedLocalPos = hinge.localPosition;
+                hasClosedPos = true;
+            }
         }
 
         /// <summary>钥匙 / 门禁：解锁并打开。</summary>
@@ -122,6 +146,29 @@ namespace StealthPrototype
 
         void ApplyOpenPose(bool open, bool instant)
         {
+            if (hinge != null && !useLegacyHideWhenSwinging && motion == DoorMotion.Slide)
+            {
+                // 侧滑：碰撞体与视觉都跟着门板走，保持启用
+                SetBlockedLegacy(true);
+                EnsureVisualsOn();
+                if (!hasClosedPos)
+                {
+                    closedLocalPos = hinge.localPosition;
+                    hasClosedPos = true;
+                }
+                Vector3 targetPos = closedLocalPos + (open ? slideLocalOffset : Vector3.zero);
+                if (instant || !isActiveAndEnabled || swingDuration <= 0.0001f)
+                {
+                    StopSwing();
+                    hinge.localPosition = targetPos;
+                    return;
+                }
+
+                StopSwing();
+                swingRoutine = StartCoroutine(SlideTo(targetPos));
+                return;
+            }
+
             if (hinge != null && !useLegacyHideWhenSwinging)
             {
                 // 旋转模式下碰撞跟门扇走，保持启用
@@ -162,6 +209,22 @@ namespace StealthPrototype
                 axisLocal = Vector3.up;
             axisLocal.Normalize();
             return Quaternion.AngleAxis(yaw, axisLocal) * closed;
+        }
+
+        IEnumerator SlideTo(Vector3 target)
+        {
+            Vector3 from = hinge.localPosition;
+            float t = 0f;
+            float dur = Mathf.Max(0.0001f, swingDuration);
+            while (t < 1f)
+            {
+                t += Time.deltaTime / dur;
+                hinge.localPosition = Vector3.Lerp(from, target, Mathf.SmoothStep(0f, 1f, t));
+                yield return null;
+            }
+
+            hinge.localPosition = target;
+            swingRoutine = null;
         }
 
         IEnumerator SwingTo(Quaternion target)
