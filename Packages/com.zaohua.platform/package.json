@@ -1,0 +1,14 @@
+{
+  "name": "com.zaohua.platform",
+  "version": "0.1.2",
+  "displayName": "Zaohua Platform SDK",
+  "description": "Zaohua platform integration for Unity WebGL games.",
+  "keywords": [
+    "zaohua",
+    "webgl",
+    "platform"
+  ],
+  "author": {
+    "name": "Zaohua"
+  }
+}

@@ -23,10 +23,13 @@ namespace StealthPrototype
 
             plate.transform.localPosition = localOffset;
             plate.transform.localRotation = Quaternion.identity;
+            plate.SetText(label);
+            plate.SetVisible(true);
             return plate;
         }
 
         TextMesh text;
+        MeshRenderer meshRenderer;
         Camera viewCamera;
 
         void Build(string label, Color color)
@@ -43,10 +46,31 @@ namespace StealthPrototype
             text.alignment = TextAlignment.Center;
             text.color = color;
             font.RequestCharactersInTexture(label);
-            MeshRenderer renderer = GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = font.material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            meshRenderer = GetComponent<MeshRenderer>();
+            meshRenderer.sharedMaterial = font.material;
+            meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            meshRenderer.receiveShadows = false;
+        }
+
+        public void SetText(string label)
+        {
+            if (text == null)
+                return;
+            if (text.text == label)
+                return;
+            text.text = label ?? "";
+            if (text.font != null && !string.IsNullOrEmpty(label))
+                text.font.RequestCharactersInTexture(label);
+        }
+
+        public void SetVisible(bool visible)
+        {
+            if (meshRenderer == null)
+                meshRenderer = GetComponent<MeshRenderer>();
+            if (meshRenderer != null)
+                meshRenderer.enabled = visible;
+            if (text != null)
+                text.gameObject.SetActive(true);
         }
 
         void LateUpdate()

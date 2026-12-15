@@ -219,13 +219,14 @@ namespace StealthDemo.EditorTools
         // These source poses bend toward the mesh's back. Reflect the animated
         // local pose across XY, below Root only; never reflect the mesh/bind pose.
         // Baking before Animator blending also keeps StandUp and layer transitions continuous.
-        static AnimationClip CorrectStanceClip(AnimationClip source)
+        static AnimationClip CorrectStanceClip(AnimationClip source, string logicalName = null)
         {
-            if (!source.name.StartsWith("Crouch") && source.name != "StandUp") return source;
+            string clipName = !string.IsNullOrEmpty(logicalName) ? logicalName : source.name;
+            if (!clipName.StartsWith("Crouch") && clipName != "StandUp") return source;
             string folder = Root + "/CorrectedStances";
             if (!AssetDatabase.IsValidFolder(folder))
                 AssetDatabase.CreateFolder(Root, "CorrectedStances");
-            string path = folder + "/" + source.name + ".anim";
+            string path = folder + "/" + clipName + ".anim";
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             if (clip == null)
             {
@@ -233,7 +234,7 @@ namespace StealthDemo.EditorTools
                 AssetDatabase.CreateAsset(clip, path);
             }
             EditorUtility.CopySerialized(source, clip);
-            clip.name = source.name;
+            clip.name = clipName;
             foreach (var binding in AnimationUtility.GetCurveBindings(clip))
             {
                 if (!binding.path.StartsWith("MC_Rig/Root/")) continue;
@@ -302,10 +303,23 @@ namespace StealthDemo.EditorTools
             foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { AnimDir }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
+                // 多数导出 FBX 的 clip.name 是 "Scene"，状态机按文件名（Walk/Sprint/...）查找。
+                string fileKey = System.IO.Path.GetFileNameWithoutExtension(path);
+                if (fileKey.EndsWith(" 1"))
+                    continue;
+
                 foreach (var o in AssetDatabase.LoadAllAssetsAtPath(path))
                 {
-                    if (o is AnimationClip c && !c.name.StartsWith("__preview__"))
-                        map[c.name] = CorrectStanceClip(c);
+                    if (!(o is AnimationClip c) || c.name.StartsWith("__preview__"))
+                        continue;
+
+                    AnimationClip corrected = CorrectStanceClip(c, fileKey);
+                    string key = c.name;
+                    if (string.IsNullOrEmpty(key) || key == "Scene")
+                        key = fileKey;
+
+                    map[key] = corrected;
+                    map[fileKey] = corrected;
                 }
             }
             return map;

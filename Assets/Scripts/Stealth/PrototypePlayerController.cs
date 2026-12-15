@@ -86,13 +86,13 @@ namespace StealthPrototype
         public bool IsTargetable => !dead && isActiveAndEnabled && gameObject.activeInHierarchy;
 
         CharacterController controller;
-        Vector3 spawnPosition;
-        Quaternion spawnRotation;
+        [SerializeField] Vector3 spawnPosition;
+        [SerializeField] Quaternion spawnRotation = Quaternion.identity;
         float verticalVelocity;
         float headBlockedUntil;
         bool crouching;
         bool sprinting;
-        bool spawnSaved;
+        [SerializeField] bool spawnSaved;
         bool dead;
         int hitsTaken;
         VaultMotion vaultMotion;
@@ -111,6 +111,16 @@ namespace StealthPrototype
                 obstacleMask = LayerMask.GetMask(StealthLayers.Obstacle);
             EnsureSixHitDefaultMigration();
             Health = maxHealth;
+            // 以场景序列化的 Transform 为唯一出生点（不读 OfficeLayout 常量）
+            CaptureSpawnFromSceneTransform();
+            ApplySpawnPose(instantControllerToggle: true);
+        }
+
+        void OnValidate()
+        {
+            // 编辑器里挪主角并保存场景后，出生点跟随场景位置
+            if (!Application.isPlaying)
+                CaptureSpawnFromSceneTransform();
         }
 
         void EnsureSixHitDefaultMigration()
@@ -142,7 +152,9 @@ namespace StealthPrototype
         {
             if (viewCamera == null)
                 viewCamera = Camera.main;
-            CaptureSpawn();
+            if (!spawnSaved)
+                CaptureSpawnFromSceneTransform();
+            ApplySpawnPose(instantControllerToggle: true);
             Health = maxHealth;
             ApplyStance();
         }
@@ -653,15 +665,35 @@ namespace StealthPrototype
 
         public void CaptureSpawn()
         {
+            CaptureSpawnFromSceneTransform();
+        }
+
+        void CaptureSpawnFromSceneTransform()
+        {
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
             spawnSaved = true;
         }
 
+        void ApplySpawnPose(bool instantControllerToggle)
+        {
+            if (!spawnSaved)
+                CaptureSpawnFromSceneTransform();
+
+            bool wasEnabled = controller != null && controller.enabled;
+            if (instantControllerToggle && controller != null && wasEnabled)
+                controller.enabled = false;
+
+            transform.SetPositionAndRotation(spawnPosition, spawnRotation);
+
+            if (instantControllerToggle && controller != null && wasEnabled)
+                controller.enabled = true;
+        }
+
         public void ResetState()
         {
             if (!spawnSaved)
-                CaptureSpawn();
+                CaptureSpawnFromSceneTransform();
 
             dead = false;
             hitsTaken = 0;
@@ -676,11 +708,7 @@ namespace StealthPrototype
             VaultPrompt = "";
             activeCover = null;
             ApplyStance();
-            if (controller != null && controller.enabled)
-                controller.enabled = false;
-            transform.position = spawnPosition;
-            transform.rotation = spawnRotation;
-            controller.enabled = true;
+            ApplySpawnPose(instantControllerToggle: true);
             if (visionMarker != null)
                 visionMarker.position = VisionPoint;
         }

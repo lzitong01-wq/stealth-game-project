@@ -19,7 +19,7 @@ MonoBehaviour:
     kind: 0
     speakerName: "\u5F15\u5BFC"
     body: "\u8FD9\u662F\u5458\u5DE5\u5B88\u5219\uFF0C\u8BB0\u5F97\u57289\u70B9\u524D\u53BB\u884C\u653F\u5904\u9886\u53D6\u5DE5\u724C\u3002"
-    portrait: {fileID: 0}
+    portrait: {fileID: 21300000, guid: c4a91e7b2d8f4a06b1e53c90d7a28f15, type: 3}
     nextNodeId: g2
     item: {fileID: 0}
   - nodeId: g2
@@ -33,7 +33,7 @@ MonoBehaviour:
     kind: 0
     speakerName: "\u5F15\u5BFC"
     body: "\u8BF7\u4E00\u5B9A\u8BA4\u771F\u9605\u8BFB\u5B88\u5219\u3002\u8C28\u8BB0\uFF0C\u65E0\u8BBA\u9047\u5230\u4EC0\u4E48\u60C5\u51B5\uFF0C\u4EE5\u5B88\u5219\u4E3A\u7B2C\u4E00\u53C2\u8003\u3002"
-    portrait: {fileID: 0}
+    portrait: {fileID: 21300000, guid: c4a91e7b2d8f4a06b1e53c90d7a28f15, type: 3}
     nextNodeId: g4
     item: {fileID: 0}
   - nodeId: g4

@@ -176,9 +176,9 @@ namespace StealthPrototype
         const int DiscSteps = 48;
         const int SectorSteps = 48;
         readonly Vector3[] discVerts = new Vector3[DiscSteps + 1];
-        readonly int[] discTris = new int[DiscSteps * 6];
+        readonly int[] discTris = new int[DiscSteps * 3];
         readonly Vector3[] sectorVerts = new Vector3[SectorSteps + 2];
-        readonly int[] sectorTris = new int[SectorSteps * 6];
+        readonly int[] sectorTris = new int[SectorSteps * 3];
         bool discTrisInitialized;
         bool sectorTrisInitialized;
 
@@ -254,6 +254,7 @@ namespace StealthPrototype
             EnterPatrol();
             IsReady = true;
             SyncNameplateVisibility(force: true);
+            EnsureBodyVisible();
             EnsureDebugLines();
         }
 
@@ -1342,6 +1343,43 @@ namespace StealthPrototype
             }
         }
 
+        /// <summary>
+        /// 预制体挂了 Visual 后会关掉 Capsule Body，只留 Nose 占位。
+        /// 若 Visual 未正常显示，只剩小方块，看起来像「没有身体」。
+        /// </summary>
+        void EnsureBodyVisible()
+        {
+            Transform visual = transform.Find("Visual");
+            Transform nose = transform.Find("Nose");
+            bool visualOk = false;
+            if (visual != null)
+            {
+                visual.gameObject.SetActive(true);
+                Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    if (renderers[i] == null)
+                        continue;
+                    renderers[i].enabled = true;
+                    visualOk = true;
+                }
+            }
+
+            if (visualOk)
+            {
+                if (nose != null)
+                    nose.gameObject.SetActive(false);
+                if (bodyRenderer != null)
+                    bodyRenderer.enabled = false;
+                return;
+            }
+
+            if (nose != null)
+                nose.gameObject.SetActive(true);
+            if (bodyRenderer != null)
+                bodyRenderer.enabled = true;
+        }
+
         Color ResolveVisionFillColor()
         {
             Color baseCol = useProfileVisionColor && profile != null
@@ -1379,6 +1417,9 @@ namespace StealthPrototype
             if (shader == null)
                 shader = Shader.Find("Unlit/Color");
             senseFillMaterial = new Material(shader) { color = area };
+            // 单面网格 + 关闭剔除，避免双面共面三角 z-fighting 在填充里显出线。
+            if (senseFillMaterial.HasProperty("_Cull"))
+                senseFillMaterial.SetInt("_Cull", 0);
             renderer.sharedMaterial = senseFillMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
@@ -1501,13 +1542,10 @@ namespace StealthPrototype
                 for (int i = 0; i < DiscSteps; i++)
                 {
                     int next = i + 1 == DiscSteps ? 1 : i + 2;
-                    int o = i * 6;
+                    int o = i * 3;
                     discTris[o] = 0;
                     discTris[o + 1] = i + 1;
                     discTris[o + 2] = next;
-                    discTris[o + 3] = 0;
-                    discTris[o + 4] = next;
-                    discTris[o + 5] = i + 1;
                 }
                 discTrisInitialized = true;
             }
@@ -1562,13 +1600,10 @@ namespace StealthPrototype
             {
                 for (int i = 0; i < SectorSteps; i++)
                 {
-                    int o = i * 6;
+                    int o = i * 3;
                     sectorTris[o] = 0;
                     sectorTris[o + 1] = i + 1;
                     sectorTris[o + 2] = i + 2;
-                    sectorTris[o + 3] = 0;
-                    sectorTris[o + 4] = i + 2;
-                    sectorTris[o + 5] = i + 1;
                 }
                 sectorTrisInitialized = true;
             }
