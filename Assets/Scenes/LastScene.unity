@@ -1270,6 +1270,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1716911980}
   - component: {fileID: 1716911979}
+  - component: {fileID: 1716911981}
   m_Layer: 0
   m_Name: session
   m_TagString: Untagged
@@ -1296,6 +1297,21 @@ MonoBehaviour:
   flashEnabled: 1
   flashRange: 6.5
   flashDuration: 2.5
+--- !u!114 &1716911981
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1716911978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5f9b2c38e0a5f7b9c1d2e3f4a5b6c7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  landlineObjectName: LandlinePhone
+  displayName: Landline Firm
+  interactPrompt: "\u6309E\u63A5\u901A\u7535\u8BDD\uFF0C\u9003\u79BB\u8FD9\u91CC"
 --- !u!4 &1716911980
 Transform:
   m_ObjectHideFlags: 0
@@ -1416,6 +1432,32 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1865688541 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2630dc94fbea2dd44a4d7d2c913f8249, type: 3}
+  m_PrefabInstance: {fileID: 1931023633}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1865688545
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1865688541}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.61701393, y: 0.57673526, z: 0.42144382}
+  m_Center: {x: 0.04787574, y: 0.059282236, z: 0.21072184}
 --- !u!1 &1891102794
 GameObject:
   m_ObjectHideFlags: 0
@@ -1669,7 +1711,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2630dc94fbea2dd44a4d7d2c913f8249, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1865688545}
   m_SourcePrefab: {fileID: 100100000, guid: 2630dc94fbea2dd44a4d7d2c913f8249, type: 3}
 --- !u!114 &1995150308 stripped
 MonoBehaviour:

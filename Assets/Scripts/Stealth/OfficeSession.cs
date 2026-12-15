@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using StealthPrototype.Items;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace StealthPrototype
 {
@@ -48,7 +49,16 @@ namespace StealthPrototype
                 player = FindObjectOfType<PrototypePlayerController>();
             EnsureItemSystem();
             EnsureDeathUi();
+            EnsureActionPrompt();
             AttachFollowCamera();
+        }
+
+        void EnsureActionPrompt()
+        {
+            RegistrationActionPrompt prompt = GetComponent<RegistrationActionPrompt>();
+            if (prompt == null)
+                prompt = gameObject.AddComponent<RegistrationActionPrompt>();
+            prompt.session = this;
         }
 
         void EnsureDeathUi()
@@ -83,7 +93,33 @@ namespace StealthPrototype
         void Start()
         {
             AttachFollowCamera();
+            // 仅初始场景播「广播 A」引导
+            if (!IsStartScene())
+                return;
             Say("广播 A：请佩戴工牌，不要在走廊里长时间停留。", 6f);
+        }
+
+        static bool IsStartScene()
+        {
+            string n = SceneManager.GetActiveScene().name;
+            return string.Equals(n, "StartScene", System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>办公室探索关：走廊二次广播等。排除结局/主界面。</summary>
+        static bool IsOfficeExploreScene()
+        {
+            string n = SceneManager.GetActiveScene().name;
+            if (string.IsNullOrEmpty(n))
+                return true;
+            if (string.Equals(n, "LastScene", System.StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (string.Equals(n, "opening", System.StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (string.Equals(n, "StartScene", System.StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (string.Equals(n, "StartScene2", System.StringComparison.OrdinalIgnoreCase))
+                return false;
+            return true;
         }
 
         void AttachFollowCamera()
@@ -120,7 +156,10 @@ namespace StealthPrototype
             if (player == null)
                 return;
 
-            if (!corridorHeard && player.transform.position.x > -2f && player.transform.position.z < 3f)
+            if (IsOfficeExploreScene()
+                && !corridorHeard
+                && player.transform.position.x > -2f
+                && player.transform.position.z < 3f)
             {
                 corridorHeard = true;
                 Say("灯光闪了一下。广播：请前往红色工作间领取精神舒缓药物。员工守则写着，与守则冲突时以守则为准。", 7f);
@@ -210,7 +249,7 @@ namespace StealthPrototype
             Say("拿到门禁卡。", 2f);
         }
 
-        /// <summary>交互提示：缺卡等状态不加 E 前缀。</summary>
+        /// <summary>交互提示：缺卡等状态不加 E 前缀；已含「按E/E」的文案原样返回。</summary>
         public static string FormatInteractPrompt(IOfficeInteractable item)
         {
             if (item == null)
@@ -219,6 +258,11 @@ namespace StealthPrototype
             if (string.IsNullOrEmpty(prompt))
                 return "";
             if (prompt.StartsWith("缺少", System.StringComparison.Ordinal))
+                return prompt;
+            if (prompt.StartsWith("按E", System.StringComparison.OrdinalIgnoreCase)
+                || prompt.StartsWith("按 e", System.StringComparison.OrdinalIgnoreCase)
+                || prompt.StartsWith("E ", System.StringComparison.OrdinalIgnoreCase)
+                || prompt.StartsWith("E\u00a0", System.StringComparison.OrdinalIgnoreCase))
                 return prompt;
             return "E  " + prompt;
         }
@@ -374,7 +418,11 @@ namespace StealthPrototype
                 if (!interactable.CanUse(this))
                     continue;
 
-                float maxRange = behaviours[i] is StoryNpc ? NpcInteractRange : InteractRange;
+                float maxRange = InteractRange;
+                if (behaviours[i] is StoryNpc)
+                    maxRange = NpcInteractRange;
+                else if (behaviours[i] is LandlineEndingInteractable landline)
+                    maxRange = landline.InteractRange;
                 float distance = InteractDistance(player.transform.position, behaviours[i]);
                 if (distance > maxRange)
                     continue;
@@ -390,12 +438,27 @@ namespace StealthPrototype
 
         /// <summary>
         /// 交互距离：优先到碰撞体最近点（含子物体；门枢在 1.9m 高时按中心点会永远够不着）。
+        /// NPC / 关卡出口优先按可见模型包围盒（根节点常与 FBX 子物体错位，且门 FBX 常无 Collider）。
         /// 无碰撞体时用水平距离，避免 Y 抬高误判。
         /// </summary>
         public static float InteractDistance(Vector3 playerPos, Component target)
         {
             if (target == null)
                 return float.MaxValue;
+
+            // 桌上/空中的拾取物（门禁卡等）按水平距离，避免 Y 偏高导致永远够不着。
+            if (UsesPlanarInteractDistance(target))
+            {
+                if (TryRendererInteractDistance(playerPos, target.transform, out float planarVisual, planar: true))
+                    return planarVisual;
+                return PlanarDistance(playerPos, target.transform.position);
+            }
+
+            if (target is StoryNpc || target is LevelTransitionPoint)
+            {
+                if (TryRendererInteractDistance(playerPos, target.transform, out float visualDistance))
+                    return visualDistance;
+            }
 
             Collider col = target.GetComponent<Collider>();
             if (col == null || !col.enabled)
@@ -406,11 +469,56 @@ namespace StealthPrototype
                 return Vector3.Distance(playerPos, closest);
             }
 
-            Vector3 a = playerPos;
-            Vector3 b = target.transform.position;
+            if (TryRendererInteractDistance(playerPos, target.transform, out float fallbackVisual))
+                return fallbackVisual;
+
+            return PlanarDistance(playerPos, target.transform.position);
+        }
+
+        static bool UsesPlanarInteractDistance(Component target)
+        {
+            if (target is Items.ItemPickupProp || target is StoryPickup || target is LandlineEndingInteractable)
+                return true;
+            if (target is OfficeProp prop)
+            {
+                return prop.kind == OfficeProp.Kind.Key
+                       || prop.kind == OfficeProp.Kind.Bait
+                       || prop.kind == OfficeProp.Kind.Talisman
+                       || prop.kind == OfficeProp.Kind.Record;
+            }
+
+            return false;
+        }
+
+        static float PlanarDistance(Vector3 a, Vector3 b)
+        {
             a.y = 0f;
             b.y = 0f;
             return Vector3.Distance(a, b);
+        }
+
+        static bool TryRendererInteractDistance(Vector3 playerPos, Transform root, out float distance, bool planar = false)
+        {
+            distance = float.MaxValue;
+            if (root == null)
+                return false;
+
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>();
+            bool any = false;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy)
+                    continue;
+
+                any = true;
+                Vector3 closest = renderer.bounds.ClosestPoint(playerPos);
+                float d = planar ? PlanarDistance(playerPos, closest) : Vector3.Distance(playerPos, closest);
+                if (d < distance)
+                    distance = d;
+            }
+
+            return any;
         }
 
         void TryInteract()

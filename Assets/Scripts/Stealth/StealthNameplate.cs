@@ -34,9 +34,7 @@ namespace StealthPrototype
 
         void Build(string label, Color color)
         {
-            Font font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "Arial" },
-                64);
+            Font font = StealthPrototype.UI.UiFont.Get();
             text = gameObject.AddComponent<TextMesh>();
             text.text = label;
             text.font = font;
@@ -45,9 +43,11 @@ namespace StealthPrototype
             text.anchor = TextAnchor.MiddleCenter;
             text.alignment = TextAlignment.Center;
             text.color = color;
-            font.RequestCharactersInTexture(label);
+            if (font != null)
+                font.RequestCharactersInTexture(label);
             meshRenderer = GetComponent<MeshRenderer>();
-            meshRenderer.sharedMaterial = font.material;
+            if (font != null)
+                meshRenderer.sharedMaterial = font.material;
             meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             meshRenderer.receiveShadows = false;
         }

@@ -1,0 +1,30 @@
+fileFormatVersion: 2
+guid: 8c4f2a1b9e7d4c6a8f0b3e5d7a9c1f2e
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontName: ChineseUI
+  fontNames:
+  - SimHei
+  - ChineseUI
+  fallbackFontReferences: []
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 0
+  packageName: 
+  packageVersion: 
+  assetPath: 
+  uploadId: 0

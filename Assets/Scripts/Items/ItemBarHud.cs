@@ -329,8 +329,7 @@ namespace StealthPrototype.Items
                     tex.filterMode = FilterMode.Point;
                 detailItemTex[i] = tex;
             }
-            detailFont = Font.CreateDynamicFontFromOSFont(
-                new[] { "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", "宋体", "Microsoft YaHei" }, 24);
+            detailFont = StealthPrototype.UI.UiFont.Get();
         }
 
         Texture2D ItemPicture(ItemDefinition def)
@@ -496,8 +495,7 @@ namespace StealthPrototype.Items
 
             redFrameTex = BuildRedFrameTexture();
 
-            Font font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "Arial" }, 16);
+            Font font = StealthPrototype.UI.UiFont.Get();
 
             keyStyle = new GUIStyle(GUI.skin.label)
             {

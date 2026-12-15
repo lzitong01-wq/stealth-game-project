@@ -88,11 +88,7 @@ namespace StealthPrototype
                 events.AddComponent<StandaloneInputModule>();
             }
 
-            Font font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Microsoft YaHei UI", "Microsoft YaHei", "SimHei", "Arial" },
-                64);
-            if (font == null)
-                font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Font font = StealthPrototype.UI.UiFont.Get();
 
             root = new GameObject("DeathUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             root.transform.SetParent(transform, false);

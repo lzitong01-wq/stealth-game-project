@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>异常2000s · 音效试听台</title>
+<style>
+  :root{
+    --bg:#0b100e; --panel:#131b18; --panel2:#18231f; --line:#26372f;
+    --txt:#c9d6cf; --dim:#6f8479; --cyan:#74d3c0; --purple:#8a6a96; --pink:#d593ad;
+    --warn:#c2705e;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:"Courier New",ui-monospace,monospace;font-size:14px;line-height:1.5;}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px 80px;}
+
+  header{position:sticky;top:0;z-index:10;background:rgba(11,16,14,.96);
+    border-bottom:2px solid var(--line);padding:14px 0 12px;margin-bottom:8px;}
+  .title{font-size:22px;font-weight:bold;letter-spacing:2px;color:var(--cyan);
+    text-shadow:2px 2px 0 var(--purple);}
+  .sub{color:var(--dim);font-size:12px;margin-top:2px;}
+  .toolbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center;}
+  .btn{background:var(--panel2);color:var(--txt);border:2px solid var(--line);
+    padding:6px 14px;cursor:pointer;font-family:inherit;font-size:13px;}
+  .btn:hover{border-color:var(--cyan);color:var(--cyan);}
+  .btn.on{background:var(--cyan);color:#0b100e;border-color:var(--cyan);}
+  .search{flex:1;min-width:180px;background:var(--panel);border:2px solid var(--line);
+    color:var(--txt);padding:6px 10px;font-family:inherit;font-size:13px;outline:none;}
+  .search:focus{border-color:var(--cyan);}
+  .count{color:var(--dim);font-size:12px;}
+
+  .group{margin-top:26px;}
+  .ghead{display:flex;align-items:baseline;gap:10px;border-left:4px solid var(--cyan);
+    padding-left:10px;margin-bottom:10px;}
+  .gname{font-size:16px;font-weight:bold;color:var(--txt);}
+  .gmeta{color:var(--dim);font-size:12px;}
+  .list{border:1px solid var(--line);background:var(--panel);}
+
+  .row{display:grid;grid-template-columns:36px 1fr 58px 72px 1fr;gap:10px;
+    align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);}
+  .row:last-child{border-bottom:none;}
+  .row:hover{background:var(--panel2);}
+  .row.playing{background:#1b2b26;box-shadow:inset 3px 0 0 var(--cyan);}
+  .idx{color:var(--dim);font-size:12px;}
+  .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .dur{color:var(--dim);font-size:12px;text-align:right;}
+  .play{background:transparent;border:2px solid var(--line);color:var(--cyan);
+    padding:3px 0;cursor:pointer;font-family:inherit;font-size:12px;width:100%;}
+  .play:hover{border-color:var(--cyan);}
+  .row.playing .play{border-color:var(--pink);color:var(--pink);}
+  .bar{height:8px;background:#0d1512;border:1px solid var(--line);cursor:pointer;}
+  .fill{height:100%;width:0;background:var(--cyan);transition:width .12s linear;}
+  .row.playing .fill{background:var(--pink);}
+  .hide{display:none!important;}
+  .foot{margin-top:30px;color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-top:12px;}
+  a{color:var(--cyan);}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="title">异常2000s · 音效试听台</div>
+  <div class="sub">7 类 / 38 个音效 · WAV 44.1kHz 16bit · 点击播放，再点停止</div>
+  <div class="toolbar">
+    <button class="btn" id="all">▶ 连续播放全部</button>
+    <button class="btn" id="stop">■ 停止</button>
+    <input class="search" id="q" placeholder="搜索：脚步 / 开门 / 怪物 / 电话 ...">
+    <span class="count" id="cnt"></span>
+  </div>
+</header>
+<div id="app"></div>
+<div class="foot">音效来源 Mixkit Free License · 商业/非商业均可使用，无需署名 · 详见 <span style="color:var(--cyan)">00_素材库说明.md</span></div>
+</div>
+
+<script>
+const DATA = {
+ "01_走路脚步":[
+  ["脚步_人行道高跟鞋.wav",5.25],["脚步_单步草地.wav",0.58],["脚步_石板路.wav",15.33],
+  ["脚步_碎石快走.wav",23.21],["脚步_踩水坑.wav",3.75],["脚步_隧道回响.wav",8.14]],
+ "02_开门":[
+  ["开门_吱呀木门.wav",2.68],["开门_恐怖木门.wav",3.52],["开门_教堂老门.wav",3.27],
+  ["开门_木质滑门.wav",2.77],["开门_沉重滑门.wav",1.27],["开门_老旧木门开关.wav",5.95]],
+ "03_电梯开门":[
+  ["电梯开门_叮咚后开门.wav",1.65],["电梯到站提示音_叮咚.wav",4.06],["电梯开门_沉重滑门.wav",1.27],
+  ["电梯开门_科幻滑门.wav",4.0],["电梯门关闭_轻滑门.wav",2.87]],
+ "04_攻击_暗杀":[
+  ["攻击_快速刀割.wav",1.56],["攻击_刀刃突击.wav",1.2],["攻击_利刃切割.wav",1.99],
+  ["攻击_快速拔刀.wav",2.05],["攻击_挥空破风.wav",2.05]],
+ "05_怪物咕噜":[
+  ["怪物_低沉咕噜.wav",2.16],["怪物_诡异喘息.wav",4.31],["怪物_饥饿咕哝.wav",4.18],
+  ["怪物_丧尸低吼.wav",3.1],["怪物_愤怒低吼.wav",1.53],["怪物_小生物怪叫.wav",1.93]],
+ "06_电视兹拉":[
+  ["电视_信号故障.wav",1.4],["电视_电流杂音.wav",1.31],["电视_电噪短促.wav",1.5],
+  ["电视_噪声爆裂.wav",10.98],["电视_长噪声.wav",11.19]],
+ "07_电话响铃":[
+  ["电话_老式响铃.wav",8.66],["电话_复古铃声.wav",7.39],["电话_办公室铃声.wav",1.07],
+  ["电话_等待回铃.wav",11.78],["电话_拨号音.wav",15.51]]
+};
+const ALL=[];
+for(const [g,arr] of Object.entries(DATA)) for(const [n,d] of arr) ALL.push({g,n,d});
+
+const app=document.getElementById('app');
+let html='';
+ALL.forEach((it,i)=>{
+  if(i===0||ALL[i-1].g!==it.g){
+    if(i>0) html+='</div></div>';
+    html+=`<div class="group" data-g="${it.g}"><div class="ghead"><span class="gname">${it.g}</span><span class="gmeta"></span></div><div class="list">`;
+  }
+  html+=`<div class="row" data-i="${i}">
+    <span class="idx">${String(i+1).padStart(2,'0')}</span>
+    <span class="name">${it.n.replace('.wav','')}</span>
+    <span class="dur">${it.d.toFixed(1)}s</span>
+    <button class="play">播放</button>
+    <div class="bar"><div class="fill"></div></div>
+  </div>`;
+});
+html+='</div></div>';
+app.innerHTML=html;
+document.querySelectorAll('.group').forEach(g=>{
+  const n=g.querySelectorAll('.row').length;
+  g.querySelector('.gmeta').textContent=n+' 个音效';
+});
+
+const audio=new Audio();
+let cur=-1, auto=false;
+function fmt(s){return s.toFixed(1)+'s';}
+function clearPlaying(){
+  document.querySelectorAll('.row.playing').forEach(r=>{
+    r.classList.remove('playing');r.querySelector('.play').textContent='播放';
+    r.querySelector('.fill').style.width='0';
+  });
+}
+function play(i){
+  if(cur===i && !audio.paused){audio.pause();return;}
+  clearPlaying();
+  cur=i;
+  const it=ALL[i];
+  audio.src=it.g+'/'+encodeURI(it.n);
+  audio.currentTime=0;
+  audio.play().catch(e=>console.log('播放失败',e));
+  const row=document.querySelector(`.row[data-i="${i}"]`);
+  row.classList.add('playing');
+  row.querySelector('.play').textContent='停止';
+}
+audio.addEventListener('timeupdate',()=>{
+  if(cur<0||!audio.duration) return;
+  const r=document.querySelector(`.row[data-i="${cur}"]`);
+  if(r) r.querySelector('.fill').style.width=(audio.currentTime/audio.duration*100)+'%';
+});
+audio.addEventListener('ended',()=>{
+  if(auto && cur>=0 && cur<ALL.length-1){ play(cur+1); }
+  else { clearPlaying(); cur=-1; if(auto){auto=false;document.getElementById('all').classList.remove('on');} }
+});
+app.addEventListener('click',e=>{
+  const b=e.target.closest('.play');
+  if(b){auto=false;document.getElementById('all').classList.remove('on');play(+b.closest('.row').dataset.i);}
+  const bar=e.target.closest('.bar');
+  if(bar&&cur>=0&&audio.duration){
+    const r=bar.closest('.row');
+    if(+r.dataset.i===cur){
+      const rect=bar.getBoundingClientRect();
+      audio.currentTime=(e.clientX-rect.left)/rect.width*audio.duration;
+    }
+  }
+});
+document.getElementById('stop').onclick=()=>{
+  auto=false;document.getElementById('all').classList.remove('on');
+  audio.pause();audio.currentTime=0;clearPlaying();cur=-1;
+};
+document.getElementById('all').onclick=function(){
+  if(auto){auto=false;this.classList.remove('on');audio.pause();return;}
+  auto=true;this.classList.add('on');play(0);
+};
+document.getElementById('q').oninput=function(){
+  const k=this.value.trim().toLowerCase();
+  let shown=0;
+  document.querySelectorAll('.row').forEach(r=>{
+    const it=ALL[+r.dataset.i];
+    const ok=!k||it.g.toLowerCase().includes(k)||it.n.toLowerCase().includes(k);
+    r.classList.toggle('hide',!ok);
+    if(ok) shown++;
+  });
+  document.querySelectorAll('.group').forEach(g=>{
+    const vis=g.querySelectorAll('.row:not(.hide)').length;
+    g.classList.toggle('hide',vis===0);
+  });
+  document.getElementById('cnt').textContent=k?('匹配 '+shown+' 个'):('共 '+ALL.length+' 个');
+};
+document.getElementById('cnt').textContent='共 '+ALL.length+' 个';
+</script>
+</body>
+</html>

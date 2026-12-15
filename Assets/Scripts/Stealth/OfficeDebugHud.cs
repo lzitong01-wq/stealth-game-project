@@ -108,9 +108,7 @@ namespace StealthPrototype
         {
             if (ready)
                 return;
-            Font font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "Arial" },
-                16);
+            Font font = StealthPrototype.UI.UiFont.Get();
             body = new GUIStyle(GUI.skin.label);
             body.font = font;
             body.fontSize = 14;

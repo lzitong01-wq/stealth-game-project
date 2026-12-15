@@ -63,3 +63,8 @@ Thumbs.db
 # 与 19.2×17m 的办公室关卡尺寸不匹配，当前未引用，不纳入版本库。
 /Assets/Art/Office/terrain_baked.fbx
 /Assets/Art/Office/terrain_baked.fbx.meta
+dist/
+.game-builder/state/
+.game-builder/covers/
+.game-builder/artifacts/
+.game-builder/reference/

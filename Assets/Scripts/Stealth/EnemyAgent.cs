@@ -241,6 +241,7 @@ namespace StealthPrototype
             if (profile != null)
                 Health = profile.maxHealth;
             ConfigureAgent();
+            EnsureDynamicHierarchy();
 
             NavMeshDataHolder holder = FindObjectOfType<NavMeshDataHolder>();
             if (holder != null)
@@ -256,6 +257,26 @@ namespace StealthPrototype
             SyncNameplateVisibility(force: true);
             EnsureBodyVisible();
             EnsureDebugLines();
+        }
+
+        /// <summary>
+        /// BlankArena 等场景曾把敌人子物体勾成 Batching Static，合批后体块不跟随 NavMesh 移动。
+        /// </summary>
+        void EnsureDynamicHierarchy()
+        {
+            Transform[] transforms = GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < transforms.Length; i++)
+            {
+                if (transforms[i] == null)
+                    continue;
+                GameObject go = transforms[i].gameObject;
+                if (!go.isStatic)
+                    continue;
+                go.isStatic = false;
+#if UNITY_EDITOR
+                UnityEditor.GameObjectUtility.SetStaticEditorFlags(go, 0);
+#endif
+            }
         }
 
         void Update()
@@ -285,6 +306,8 @@ namespace StealthPrototype
             if (profile != null && profile.sense == EnemySenseKind.Vision)
                 SampleVision();
 
+            TickProximityNotice();
+
             switch (State)
             {
                 case EnemyBehaviorState.Patrol: UpdatePatrol(); break;
@@ -296,6 +319,46 @@ namespace StealthPrototype
 
             Tint();
             UpdateDebugLines();
+        }
+
+        /// <summary>
+        /// 隐形近距圆：半径 = profile.proximityNoticeRadius × 敌人水平缩放。
+        /// 玩家在范围内且非下蹲慢行时，吸引注意力（调查玩家位置）。
+        /// </summary>
+        void TickProximityNotice()
+        {
+            if (State == EnemyBehaviorState.Chase
+                || State == EnemyBehaviorState.Attack
+                || State == EnemyBehaviorState.Alert)
+                return;
+
+            if (target == null || !target.IsTargetable)
+                return;
+
+            if (target.IsQuietStance)
+                return;
+
+            float range = ProximityNoticeRange;
+            if (Flat(transform.position, target.WorldPosition) > range)
+                return;
+
+            SetClue(target.WorldPosition, ClueSource.PlayerSound, true);
+            LostTimer = 0f;
+
+            if (State == EnemyBehaviorState.Patrol)
+                EnterSearch();
+        }
+
+        float ProximityNoticeRange
+        {
+            get
+            {
+                float baseRadius = profile != null ? profile.proximityNoticeRadius : 7f;
+                float scale = 0.5f * (Mathf.Abs(transform.lossyScale.x) + Mathf.Abs(transform.lossyScale.z));
+                if (scale < 0.01f)
+                    scale = 1f;
+                return Mathf.Max(0.1f, baseRadius * scale);
+            }
         }
 
         public void ConfigureAgent()

@@ -62,8 +62,10 @@ namespace StealthPrototype
                 door = GetComponent<OfficeDoor>();
             if (kind == Kind.LevelExit && levelExit == null)
                 levelExit = GetComponent<LevelTransitionPoint>();
-            if (kind == Kind.Door)
+            if (kind == Kind.Door || kind == Kind.LevelExit)
                 EnsureDoorHighlight();
+            if (kind == Kind.Key || kind == Kind.Bait || kind == Kind.Talisman || kind == Kind.Record)
+                EnsurePickupInteract();
         }
 
         void EnsureDoorHighlight()
@@ -73,6 +75,29 @@ namespace StealthPrototype
                 highlight = gameObject.AddComponent<Items.PickupProximityHighlight>();
             highlight.outlineColor = Color.white;
             highlight.outlineWidth = 0.025f;
+            if (kind == Kind.LevelExit)
+                highlight.highlightRange = OfficeSession.InteractRange + 0.8f;
+        }
+
+        void EnsurePickupInteract()
+        {
+            // BadgeCard 等 FBX 常无 Collider，且场景里可能被抬高；补触发球方便靠近判定。
+            if (GetComponentInChildren<Collider>() == null)
+            {
+                SphereCollider sphere = gameObject.AddComponent<SphereCollider>();
+                sphere.isTrigger = true;
+                float scale = Mathf.Max(0.001f, Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.z)));
+                sphere.radius = Mathf.Max(0.35f, 1.1f / scale);
+                sphere.center = Vector3.zero;
+            }
+
+            gameObject.isStatic = false;
+            Items.PickupProximityHighlight highlight = GetComponent<Items.PickupProximityHighlight>();
+            if (highlight == null)
+                highlight = gameObject.AddComponent<Items.PickupProximityHighlight>();
+            highlight.outlineColor = new Color(1f, 0.88f, 0.25f, 1f);
+            highlight.outlineWidth = 0.025f;
+            highlight.highlightRange = OfficeSession.InteractRange + 1.0f;
         }
 
         bool PlayerHasKey()

@@ -643,6 +643,58 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b106c2c106a2ad84ab8e8f6bd7d7dbc4, type: 3}
   m_PrefabInstance: {fileID: 925688037}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1157368172
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1157368174}
+  - component: {fileID: 1157368173}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1157368173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1157368172}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d3b0f2a5c9e4b7f0a1d2e3f4b5c6d7e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  profile: {fileID: 0}
+  distance: 8
+  pitch: 35
+  yaw: 45
+  lookHeight: 1.05
+  orthographicSize: 10
+  followSharpness: 10
+  forceOrthographic: 1
+--- !u!4 &1157368174
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1157368172}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 116.86487, y: -145.65096, z: 144.54778}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1166719678
 GameObject:
   m_ObjectHideFlags: 0
@@ -886,14 +938,13 @@ MonoBehaviour:
   player: {fileID: 0}
   catalog: {fileID: 0}
   slotCount: 3
-  startingItems:
-  - itemId: bait
-    quantity: 1
-  - itemId: flash
-    quantity: 2
+  startingItems: []
   enableLeftClickUse: 1
   alternateUseKey: 103
   qteKey: 102
+  allowToggleDeselect: 1
+  deselectOnRightClick: 1
+  deselectAfterUse: 0
   enableQteOnConfirm: 1
   qteWindowRealtime: 1.25
   qteTimeScale: 0.25
@@ -1404,6 +1455,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1894369754}
   - component: {fileID: 1894369753}
+  - component: {fileID: 1894369755}
   m_Layer: 0
   m_Name: officesession
   m_TagString: Untagged
@@ -1430,6 +1482,21 @@ MonoBehaviour:
   flashEnabled: 1
   flashRange: 6.5
   flashDuration: 2.5
+--- !u!114 &1894369755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1894369752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c4e9b2a1f8d4e6a9b0c3d5e7f1a2b3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spawnOffset: {x: 2.2, y: 0.45, z: 1.4}
+  spacing: 1.15
+  clearStartingItems: 1
 --- !u!4 &1894369754
 Transform:
   m_ObjectHideFlags: 0
@@ -1726,6 +1793,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b30608d3dff982747bbdb1bc492519c4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2126060545}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b30608d3dff982747bbdb1bc492519c4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2126060549}
   m_SourcePrefab: {fileID: 100100000, guid: b30608d3dff982747bbdb1bc492519c4, type: 3}
 --- !u!1 &2126060544 stripped
 GameObject:
@@ -1745,10 +1815,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   promptLabel: "\u8FDB\u5165\u4E0B\u4E00\u5173"
-  nextSceneName: level2
+  nextSceneName: BlankArena
   requireRecord: 0
   fadeOutSeconds: 0.45
   fadeColor: {r: 0, g: 0, b: 0, a: 1}
+--- !u!65 &2126060549
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2126060544}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.94, y: 0.15850003, z: 2.2319996}
+  m_Center: {x: 0, y: 0.010749964, z: 1.1159998}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1770,3 +1861,4 @@ SceneRoots:
   - {fileID: 1732587997}
   - {fileID: 954630986}
   - {fileID: 1815505240}
+  - {fileID: 1157368174}
