@@ -327,4 +327,11 @@ Assets/
 
 验收入口：Unity 菜单 `Tools/Stealth Prototype/Play Office Checks`。它会打开 `EnemyTest_Office`、进入 Play，并把全文再写入 `office-check-result.txt`。这是自动脚本操作，不是手工逐项演示的替代说明。
 
-
+## 八、视野机制
+-  缩放代码单独放在 `Assets/Scripts/Stealth/CameraZoom/` 文件夹内。
+-  跟随相机逐帧读取区域倍率，平滑修改正交相机尺寸。
+-  区域按世界 XZ 平面矩形判断，玩家高度不影响触发。
+-  离开区域时有 0.4 世界单位缓冲，降低在边缘反复切换的情况。
+-  进入或切换倍率约 0.45 秒完成 95% 过渡，离开后约 0.60 秒完成 95% 回到基础尺寸。
+-  `Level1Team` 场景基础正交尺寸为 12，已连接两个缩放区域。
+-  相机角度、距离和玩家跟随方式保持原设定。
